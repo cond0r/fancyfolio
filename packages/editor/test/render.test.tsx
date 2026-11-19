@@ -126,7 +126,7 @@ describe('the published renderer', () => {
       'renders no body over the size limit',
       [text('long', 'a'.repeat(20_001))],
       '',
-      { ok: false, reason: 'size', blockIds: [] },
+      { ok: false, reason: 'size', cap: 'text', blockIds: [] },
     ],
   ])('%s', (_name, blocks, expected, refused) => {
     expect(render(blocks).refused).toEqual(refused);

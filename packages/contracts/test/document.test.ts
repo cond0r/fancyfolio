@@ -10,16 +10,29 @@ function sized(length: number) {
   return { format: 1, blocks: [{ ...kept, fields: { text } }] };
 }
 
+function capped(blocks: number, marks: number) {
+  const text = Array(marks).fill({ type: 'bold', from: 0, to: 1 });
+  const body = Array.from({ length: blocks - 2 }, (_, i) => ({ ...kept, id: `c${i}` }));
+  const quote = { ...kept, id: 'q', type: 'quote', fields: {}, slots: { body } };
+  return { format: 1, blocks: [{ ...kept, marks: { text } }, quote] };
+}
+
 describe('storedDocument', () => {
   it.each([
     ['format-1.json', format1],
     [`${LIMITS.bodyJson} characters as JSON`, sized(LIMITS.bodyJson)],
+    [
+      `${LIMITS.blocks} blocks with slot children and ${LIMITS.marks} marks in a field`,
+      capped(LIMITS.blocks, LIMITS.marks),
+    ],
   ])('accepts %s', (_name, json) => {
     expect(v.is(storedDocument, json)).toBe(true);
   });
 
   it.each([
     [`${LIMITS.bodyJson + 1} characters as JSON`, sized(LIMITS.bodyJson + 1)],
+    [`${LIMITS.blocks + 1} blocks with slot children`, capped(LIMITS.blocks + 1, LIMITS.marks)],
+    [`${LIMITS.marks + 1} marks in a field`, capped(LIMITS.blocks, LIMITS.marks + 1)],
     ['blocks that are no list', { format: 1, blocks: { kept } }],
     ['an id outside the pattern', { format: 1, blocks: [{ ...kept, id: 'a b' }] }],
     ['an unknown block key', { format: 1, blocks: [{ ...kept, title: 'a' }] }],

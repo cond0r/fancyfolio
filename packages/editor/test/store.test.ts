@@ -168,6 +168,15 @@ describe('the editor store', () => {
     expect(statusOf(editor)).toBe('Read only: invalid block x');
   });
 
+  const plain = { id: 'p', type: 'paragraph', props: {}, fields: { text: 'ab' } };
+  it.each([
+    ['1 000 blocks', Array.from({ length: 1_001 }, (_, i) => ({ ...plain, id: `p${i}` }))],
+    ['500 marks in a field', [{ ...plain, marks: { text: Array(501).fill({ type: 'bold' }) } }]],
+  ])('opens a stored document over %s read-only and names the cap', (cap, blocks) => {
+    const editor = createEditor({ format: 1, blocks }, { now: () => 0, newId: counter() });
+    expect(statusOf(editor)).toBe(`Read only: over ${cap}`);
+  });
+
   it('adds the new block atom before the order lists it and drops it after', () => {
     const editor = editorAt('ab\n');
     const id = idAt(editor, 0);
@@ -353,7 +362,7 @@ describe('a versioned save', () => {
     );
   const inTurn = async (editor: Editor) => [await once(editor), await once(editor)];
   const fenced = 'Intro\n\n```\ncode\n';
-  const tooLong = { ok: false, reason: 'size', blockIds: [] };
+  const tooLong = { ok: false, reason: 'size', cap: 'text', blockIds: [] };
 
   it.each([
     [

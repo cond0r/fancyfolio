@@ -441,6 +441,14 @@ describe('packages/editor/src/render imports no Jotai, DOM layer, editor or mark
   });
 });
 
+it('keeps the ./document entry free of Jotai, React, DOM layer and markdown imports', async () => {
+  const { files, packages } = await valueImports('packages/editor/src/core/document.ts');
+  expect(
+    packages.filter((name) => /^(jotai|react|mdast|micromark|remark|unified)/.test(name)),
+  ).toEqual([]);
+  expect(files.filter((file) => /\/(dom|markdown|react|render)\//.test(file))).toEqual([]);
+});
+
 describe('packages/editor has no import cycle', () => {
   it.each([
     [

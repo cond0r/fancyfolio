@@ -27,6 +27,16 @@ function withinBodyLimit(body: unknown): boolean {
   }
 }
 
+type Slotted = { readonly slots?: { readonly [slot: string]: readonly unknown[] } };
+
+function blockCount({ blocks }: { readonly blocks: readonly Slotted[] }): number {
+  let count = blocks.length;
+  for (const { slots } of blocks) {
+    for (const children of Object.values(slots ?? {})) count += children.length;
+  }
+  return count;
+}
+
 const name = v.pipe(v.string(), v.nonEmpty());
 
 const props = v.custom<JsonObject>(
@@ -46,7 +56,12 @@ const child = {
   type: name,
   props,
   fields: v.record(name, v.string()),
-  marks: v.optional(v.record(name, v.array(mark))),
+  marks: v.optional(
+    v.record(
+      name,
+      v.pipe(v.array(mark), v.maxLength(LIMITS.marks, `At most ${LIMITS.marks} marks in a field`)),
+    ),
+  ),
 };
 
 const storedChild = v.strictObject(child);
@@ -62,6 +77,7 @@ export const storedDocument = v.pipe(
     blocks: v.array(storedBlock),
   }),
   v.check((body) => withinBodyLimit(body), `At most ${LIMITS.bodyJson} characters as JSON`),
+  v.check((body) => blockCount(body) <= LIMITS.blocks, `At most ${LIMITS.blocks} blocks`),
 );
 
 export type StoredDocument = v.InferOutput<typeof storedDocument>;

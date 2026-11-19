@@ -1,5 +1,6 @@
 import { useAtomValue } from 'jotai/react';
-import type { Editor, Refused, SaveState } from '../core/types.ts';
+import { maxBlocks, maxMarks, maxText } from '../core/document.ts';
+import type { Editor, Refused, SaveState, SizeCap } from '../core/types.ts';
 
 const messages: { readonly [S in Extract<SaveState, string>]: string } = {
   idle: '',
@@ -9,16 +10,27 @@ const messages: { readonly [S in Extract<SaveState, string>]: string } = {
   failed: 'Not saved',
 };
 
-const reasons: { readonly [R in Exclude<Refused['reason'], 'invalid'>]: string } = {
+const reasons: { readonly [R in Exclude<Refused['reason'], 'invalid' | 'size'>]: string } = {
   format: 'an unknown document format',
   shape: 'a malformed document',
-  size: 'over 20 000 characters',
 };
 
+const grouped = (count: number) => count.toLocaleString('en-US').replaceAll(',', ' ');
+
+const caps: { readonly [C in SizeCap]: string } = {
+  text: `over ${grouped(maxText)} characters`,
+  blocks: `over ${grouped(maxBlocks)} blocks`,
+  marks: `over ${grouped(maxMarks)} marks in a field`,
+};
+
+function why(refused: Refused): string {
+  if (refused.reason === 'size') return caps[refused.cap];
+  if (refused.reason === 'invalid') return `invalid block ${refused.blockIds.join(', ')}`;
+  return reasons[refused.reason];
+}
+
 function refusal({ refused, readOnly }: Exclude<SaveState, string>): string {
-  const { reason, blockIds } = refused;
-  const why = reason === 'invalid' ? `invalid block ${blockIds.join(', ')}` : reasons[reason];
-  return `${readOnly ? 'Read only' : 'Not saved'}: ${why}`;
+  return `${readOnly ? 'Read only' : 'Not saved'}: ${why(refused)}`;
 }
 
 export function Status({ editor }: { readonly editor: Editor }) {

@@ -13,6 +13,8 @@ export const LIMITS = {
   summary: 300,
   bodyMd: 20_000,
   bodyJson: 200_000,
+  blocks: 1_000,
+  marks: 500,
   projectName: 80,
   description: 1_000,
   url: 2_048,

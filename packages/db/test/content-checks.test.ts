@@ -337,7 +337,7 @@ describe('the case_studies.body CHECK', () => {
     const heading = { id: 'h', type: 'heading', props: { level: 2 }, fields: { text: '' } };
     const probe = {
       format: 1,
-      blocks: [heading, ...Array.from({ length: 2_630 }, (_, i) => block(`p${i}`))],
+      blocks: [heading, ...Array.from({ length: LIMITS.blocks - 1 }, (_, i) => block(`p${i}`))],
     };
     heading.fields.text = 'x'.repeat(198_343 - JSON.stringify(probe).length);
     expect(JSON.stringify(probe).length).toBe(198_343);
@@ -358,7 +358,7 @@ describe('the case_studies.body CHECK', () => {
     ];
     const answers = await verdicts(cases.map(([body]) => body));
     expect(answers.map(({ accepted }) => accepted)).toEqual(cases.map(([, accepted]) => accepted));
-    expect(answers.slice(0, 3).map(({ length }) => length)).toEqual([222_025, 400_000, 400_001]);
+    expect(answers.slice(0, 3).map(({ length }) => length)).toEqual([207_346, 400_000, 400_001]);
   });
 });
 

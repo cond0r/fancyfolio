@@ -11,18 +11,23 @@ import type {
   Refused,
   Registry,
   Restored,
+  SizeCap,
   StoredChild,
   StoredDocument,
   StoredInput,
 } from './types.ts';
 
+export { registryOf } from './registry.ts';
+
 const format = 1;
 export const maxText = 20_000;
+export const maxBlocks = 1_000;
+export const maxMarks = 500;
 const idPattern = /^[A-Za-z0-9_-]{1,64}$/;
 const childKeys: readonly string[] = ['id', 'type', 'props', 'fields', 'marks'];
 const blockKeys: readonly string[] = [...childKeys, 'slots'];
 
-function refused(reason: 'format' | 'shape' | 'size'): Restored {
+function refused(reason: 'format' | 'shape'): Restored {
   return { ok: false, reason, blockIds: [] };
 }
 
@@ -53,14 +58,19 @@ function entriesOf(blocks: unknown) {
   return entries;
 }
 
-function textLength(inputs: readonly object[]): number {
+function overCap(inputs: readonly object[]): SizeCap | undefined {
+  if (inputs.length > maxBlocks) return 'blocks';
   let length = 0;
   for (const input of inputs) {
     const fields = Reflect.get(input, 'fields');
-    if (!isRecord(fields)) continue;
-    for (const text of Object.values(fields)) if (typeof text === 'string') length += text.length;
+    const marks = Reflect.get(input, 'marks');
+    if (isRecord(fields)) {
+      for (const text of Object.values(fields)) if (typeof text === 'string') length += text.length;
+    }
+    const lists = isRecord(marks) ? Object.values(marks) : [];
+    if (lists.some((list) => Array.isArray(list) && list.length > maxMarks)) return 'marks';
   }
-  return length;
+  return length > maxText ? 'text' : undefined;
 }
 
 function planned(view: DocView, op: unknown, registry: Registry): Change | undefined {
@@ -77,7 +87,8 @@ export function fromStored(json: unknown, registry: Registry, newId: () => Block
   if (json.format !== format) return refused('format');
   const entries = hasKeys(json, ['format', 'blocks']) ? entriesOf(json.blocks) : undefined;
   if (entries === undefined) return refused('shape');
-  if (textLength(entries.map(({ input }) => input)) > maxText) return refused('size');
+  const cap = overCap(entries.map(({ input }) => input));
+  if (cap !== undefined) return { ok: false, reason: 'size', cap, blockIds: [] };
   const blocks = new Map<BlockId, Block>();
   const parents = new Map<BlockId, Parent>();
   let ids: readonly BlockId[] = [];

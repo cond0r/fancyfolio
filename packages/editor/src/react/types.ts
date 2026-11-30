@@ -15,6 +15,7 @@ import type {
   SafeHref,
   Saving,
   TypedBlock,
+  UploadImage,
 } from '../core/types.ts';
 
 export type ViewProps<B extends TypedBlock<unknown, string>> = {
@@ -78,6 +79,7 @@ export type EditorProps = {
   readonly onRender?: (blockId: BlockId) => void;
   readonly renderBlockChrome?: RenderBlockChrome;
   readonly safeHref?: SafeHref;
+  readonly uploadImage?: UploadImage;
 } & (
   | { readonly markdown: string; readonly collab?: undefined }
   | { readonly collab: Collab; readonly markdown?: undefined }
@@ -91,6 +93,7 @@ export type SurfaceProps = {
   readonly insert: readonly Insertion[];
   readonly onRender: ((blockId: BlockId) => void) | undefined;
   readonly renderBlockChrome: RenderBlockChrome | undefined;
+  readonly uploadImage: UploadImage | undefined;
 };
 
 export type ViewMap = ReadonlyMap<string, ComponentType<ViewProps<Block>>>;

@@ -118,6 +118,10 @@
   content: "Type something, or / for blocks";
 }
 
+:where([data-ff-editor] [data-block-type="image"] [data-field]) {
+  display: block;
+}
+
 :where([data-ff-chrome]) {
   display: flex;
   gap: 2px;

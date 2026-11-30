@@ -1,7 +1,7 @@
 'use client';
 
 import { useAtomValue } from 'jotai/react';
-import { type ComponentType, useCallback, useEffect, useState } from 'react';
+import { type ComponentType, useCallback, useEffect, useMemo, useState } from 'react';
 import type { heading } from '../core/heading.ts';
 import { registryOf } from '../core/registry.ts';
 import { createEditor } from '../core/store.ts';
@@ -17,6 +17,7 @@ import type {
 } from '../core/types.ts';
 import { bindSelection } from '../dom/chrome.ts';
 import { bindEditor } from '../dom/field.ts';
+import { bindImages } from '../dom/image.ts';
 import { bindPresence } from '../dom/presence.ts';
 import { Block, Placeholder } from './block.tsx';
 import { Chrome } from './chrome.tsx';
@@ -34,7 +35,7 @@ import type {
 } from './types.ts';
 import { Heading, Paragraph, Raw } from './views.tsx';
 
-export { Code, Divider, ListItem, Quote } from './views.tsx';
+export { Code, Divider, Image, ListItem, Quote } from './views.tsx';
 
 function viewsOf<P extends readonly AnyComponent[]>(views: Views<P>): AnyViews;
 function viewsOf(views: AnyViews): AnyViews {
@@ -67,17 +68,30 @@ const texts: Insert<readonly []> = [
   { type: 'heading', props: { level: 3 }, label: 'Heading 3' },
 ];
 
-function Surface({ editor, views, components, insert, onRender, renderBlockChrome }: SurfaceProps) {
+function Surface({
+  editor,
+  views,
+  components,
+  insert,
+  onRender,
+  renderBlockChrome,
+  uploadImage,
+}: SurfaceProps) {
   const ids = useAtomValue(editor.ids, { store: editor.store });
   const peers = useCallback((layer: HTMLDivElement) => bindPresence(layer, editor), [editor]);
   const bind = useCallback(
     (root: HTMLDivElement) => {
       const unbind = [bindEditor(root, editor), bindSelection(root, editor)];
+      if (uploadImage !== undefined) unbind.push(bindImages(root, editor, uploadImage));
       return () => {
         for (const run of unbind) run();
       };
     },
-    [editor],
+    [editor, uploadImage],
+  );
+  const offered = useMemo(
+    () => (uploadImage === undefined ? insert.filter(({ type }) => type !== 'image') : insert),
+    [insert, uploadImage],
   );
   return (
     <div ref={bind} data-ff-editor="" tabIndex={-1}>
@@ -92,11 +106,11 @@ function Surface({ editor, views, components, insert, onRender, renderBlockChrom
         />
       ))}
       {ids.length === 0 && <Placeholder />}
-      <Chrome editor={editor} insert={insert} render={renderBlockChrome} />
+      <Chrome editor={editor} insert={offered} render={renderBlockChrome} />
       <div ref={peers} data-ff-presence="" aria-hidden="true" />
       <Status editor={editor} />
       <span data-ff-live="" aria-live="polite" />
-      <Slash editor={editor} insert={insert} />
+      <Slash editor={editor} insert={offered} />
       <Toolbar editor={editor} />
     </div>
   );
@@ -136,6 +150,7 @@ export function createReactEditor({
     onRender,
     renderBlockChrome,
     safeHref,
+    uploadImage,
     version,
     onSave,
   }: EditorProps) {
@@ -173,6 +188,7 @@ export function createReactEditor({
         insert={insert}
         onRender={onRender}
         renderBlockChrome={renderBlockChrome}
+        uploadImage={uploadImage}
       />
     );
   };

@@ -161,6 +161,8 @@ export type HeadingProps = { readonly level: HeadingLevel };
 
 export type ListProps = { readonly ordered: boolean; readonly depth: number };
 
+export type ImageProps = { readonly src: string };
+
 export type Fallback = Omit<Component<'raw', NoProps, 'text'>, 'markdown'>;
 
 export type Registered = Omit<AnyComponent, 'markdown'> & {
@@ -168,6 +170,12 @@ export type Registered = Omit<AnyComponent, 'markdown'> & {
 };
 
 export type SafeHref = (href: string) => boolean;
+
+export type SafeSrc = (src: string) => boolean;
+
+export type UploadImage = (file: File) => Promise<string | undefined>;
+
+export type Picked = 'applied' | 'failed' | 'dropped';
 
 export type Registry = {
   readonly components: ReadonlyMap<string, Registered>;

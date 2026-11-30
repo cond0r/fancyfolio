@@ -12,7 +12,7 @@ import { Metric } from '../../../components/blocks/metric';
 const Editor = dynamic(
   () =>
     Promise.all([import('@fancyfolio/editor/react'), import('./components')]).then(
-      ([{ Code, createReactEditor, Divider, ListItem, Quote }, { components }]) =>
+      ([{ Code, createReactEditor, Divider, Image, ListItem, Quote }, { components }]) =>
         createReactEditor({
           components,
           views: {
@@ -22,6 +22,7 @@ const Editor = dynamic(
             code: Code,
             quote: Quote,
             divider: Divider,
+            image: Image,
           },
           insert: [
             { type: 'paragraph', props: {}, label: 'Text' },
@@ -65,6 +66,12 @@ const Editor = dynamic(
               label: 'Callout',
               iconPath: 'M3.5 3.5h9v7h-5l-3 2.5v-2.5h-1zM8 6v1.5',
             },
+            {
+              type: 'image',
+              props: { src: '' },
+              label: 'Image',
+              iconPath: 'M2.5 3.5h11v9h-11zM2.5 10.5l3-3 3 3 2-2 3 3M10.5 6h.01',
+            },
           ],
         }),
     ),
@@ -76,6 +83,7 @@ type Joined = Awaited<ReturnType<typeof connectRoom>>;
 const unchanging = () => () => undefined;
 const roomParam = () => new URLSearchParams(window.location.search).get('room');
 const unread = () => undefined;
+const uploadImage = () => Promise.resolve('/playground/sample.webp');
 
 function seed(request: { readonly room: string; readonly seed: RoomSeed }) {
   return fetch('/api/v1/rooms/seed', {
@@ -147,7 +155,7 @@ export function Playground({ body }: { readonly body: string }) {
   const joined = useRoom(room, body, onSave);
   return (
     <>
-      <div className="pl-16 md:pl-2 [&_h1]:mb-6 [&_h1]:text-4xl [&_h1]:font-semibold [&_h2]:mt-5 [&_h2]:mb-3 [&_h2]:text-2xl [&_h2]:font-semibold [&_p]:mb-3 [&_pre]:mb-3 [&_pre]:font-mono [&_blockquote]:my-3 [&_blockquote]:border-l-4 [&_blockquote]:border-neutral-300 [&_blockquote]:pl-4 [&_hr]:my-6 [&_figure]:mt-3 [&_figure_p]:mt-3 [&_aside]:mt-0 [&_aside]:pt-4">
+      <div className="pl-16 md:pl-2 [&_h1]:mb-6 [&_h1]:text-4xl [&_h1]:font-semibold [&_h2]:mt-5 [&_h2]:mb-3 [&_h2]:text-2xl [&_h2]:font-semibold [&_p]:mb-3 [&_pre]:mb-3 [&_pre]:font-mono [&_blockquote]:my-3 [&_blockquote]:border-l-4 [&_blockquote]:border-neutral-300 [&_blockquote]:pl-4 [&_hr]:my-6 [&_figure]:mt-3 [&_figure_p]:mt-3 [&_img]:max-w-full [&_aside]:mt-0 [&_aside]:pt-4">
         {room === null && (
           <Editor
             markdown={body}
@@ -155,9 +163,12 @@ export function Playground({ body }: { readonly body: string }) {
             onSave={onSave}
             onRender={onRender}
             safeHref={isLinkUrl}
+            uploadImage={uploadImage}
           />
         )}
-        {joined !== undefined && <Editor {...joined} onRender={onRender} safeHref={isLinkUrl} />}
+        {joined !== undefined && (
+          <Editor {...joined} onRender={onRender} safeHref={isLinkUrl} uploadImage={uploadImage} />
+        )}
       </div>
       <output ref={commits} hidden data-testid="commits" />
       <output ref={saved} hidden data-testid="saved" />

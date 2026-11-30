@@ -165,6 +165,12 @@ function spanIn(random: Random, text: string, type: Mark['type']): Span | undefi
     : { from, to };
 }
 
+export function randomMarks(random: Random, text: string): Mark[] {
+  const type = random.pick(markTypes);
+  const span = spanIn(random, text, type);
+  return span ? [{ type, ...span }] : [];
+}
+
 function movable(from: string, text: string, to: string, kept = ''): boolean {
   if (isRaw(from) && isRaw(to) && text !== '' && kept !== '') return false;
   return text === '' || isRaw(from) === isRaw(to);
@@ -217,10 +223,15 @@ export function randomOp(
         }
         const offset = random.pick(boundaries(text));
         const typed = randomText(random);
-        const type = takes(block.type) ? random.pick(markTypes) : undefined;
-        const span = type && spanIn(random, typed, type);
-        const marks = type && span ? [{ type, ...span }] : [];
-        return { kind: 'insertText', blockId, field, offset, text: typed, ...(span && { marks }) };
+        const marks = takes(block.type) ? randomMarks(random, typed) : [];
+        return {
+          kind: 'insertText',
+          blockId,
+          field,
+          offset,
+          text: typed,
+          ...(marks.length > 0 && { marks }),
+        };
       }
       case 1: {
         if (text === undefined) break;

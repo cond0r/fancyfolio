@@ -24,12 +24,15 @@ describe('the package root', () => {
   it('exports the editor core and nothing else at run time', () => {
     expect(Object.keys(editor).sort()).toEqual([
       'apply',
+      'code',
       'containerDirective',
       'createEditor',
+      'divider',
       'leafDirective',
       'load',
       'mapThrough',
       'placeOf',
+      'quote',
       'save',
     ]);
     const { apply, createEditor, load, save } = editor;

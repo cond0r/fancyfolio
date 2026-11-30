@@ -2,6 +2,7 @@ import type { Html, Nodes, Root, RootContent } from 'mdast';
 import { parseMarkdown, stringifyMarkdown } from '../dialect.ts';
 import { marksFor } from './marks.ts';
 import { docOf, isCanonicalText, isRaw, sameJson } from './model.ts';
+import { admits } from './ops.ts';
 import { builtins, fieldsFor, propsFor } from './registry.ts';
 import type {
   AnyComponent,
@@ -63,7 +64,7 @@ function modelled(
     if (read === undefined) return undefined;
     const props = propsFor(component, read.props);
     const fields = fieldsFor(component, read.fields);
-    if (props === undefined || fields === undefined) return undefined;
+    if (props === undefined || fields === undefined || !admits(component, fields)) return undefined;
     const marks = marksOf(registry, component, fields, read.marks);
     const kind = { type: component.name, props, fields, ...(marks && { marks }) };
     if (names.length === 0) return kind;
@@ -211,9 +212,9 @@ function written(block: Block, doc: Doc, registry: Registry): string {
   );
   const node = codecOf(block, registry).write(block, slots);
   const markdown = stringifyMarkdown({ type: 'root', children: [node] }).replace(/\n$/, '');
-  return node.type === 'leafDirective' || node.type === 'containerDirective'
-    ? markdown
-    : markdown.replace(/(?<=::):/g, '\\:');
+  return node.type === 'paragraph' || node.type === 'heading'
+    ? markdown.replace(/(?<=::):/g, '\\:')
+    : markdown;
 }
 
 function matches(read: Read | undefined, block: Block, doc: Doc, registry: Registry): boolean {

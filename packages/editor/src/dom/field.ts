@@ -214,9 +214,17 @@ export function bindEditor(root: HTMLElement, editor: Editor): () => void {
       ? pending.marks
       : undefined;
 
+  const settle = () => {
+    place(root, store.get(editor.selection));
+    // A new block type remounts the field after this task's render, dropping its focus.
+    queueMicrotask(() => {
+      if (!root.contains(document.activeElement)) place(root, store.get(editor.selection));
+    });
+  };
+
   const run = <C extends keyof Commands>(name: C, args: Commands[C]) => {
     editor.command(name, args);
-    place(root, store.get(editor.selection));
+    settle();
   };
 
   const insert = (text: string) => {
@@ -282,7 +290,7 @@ export function bindEditor(root: HTMLElement, editor: Editor): () => void {
     if (inputType === 'insertText' || inputType === 'insertReplacementText') {
       if (inputType === 'insertReplacementText' && target(event) === undefined) return;
       insert(event.data ?? event.dataTransfer?.getData('text/plain') ?? '');
-      return place(root, store.get(editor.selection));
+      return settle();
     }
     const range = inputType.startsWith('delete') ? target(event) : undefined;
     if (range !== undefined && range.from < range.to) run('deleteSelection', {});
@@ -338,6 +346,12 @@ export function bindEditor(root: HTMLElement, editor: Editor): () => void {
       event.preventDefault();
       sync();
       return run(deletion, {});
+    }
+    if (event.key === 'Tab' && !event.metaKey && !event.ctrlKey && !event.altKey) {
+      sync();
+      if (!editor.command(event.shiftKey ? 'outdent' : 'indent', {})) return;
+      event.preventDefault();
+      return place(root, store.get(editor.selection));
     }
     const direction = arrows.get(event.key);
     if (store.get(editor.selection).kind === 'blocks') return;

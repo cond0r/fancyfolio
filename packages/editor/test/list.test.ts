@@ -169,13 +169,23 @@ describe('the stored depth', () => {
     expect(depthsOf(editor.doc())).toEqual([0, 1, 2, 0]);
   });
 
-  it('writes a state that skips a level, as a remote peer may send it, at its effective depth', () => {
-    const doc = docOf(
-      ['a', 'b'].map((text) => ({ id: text, ...item(text) })).concat({ id: 'c', ...item('c', 2) }),
-    );
-    const markdown = saved(doc);
-    expect(markdown).toBe('- a\n- b\n  - c\n');
-    expect(shapeOf(loaded(markdown))).toEqual([item('a'), item('b'), item('c', 1)]);
+  it.each([
+    [
+      'a state that skips a level, as a remote peer may send it, at its effective depth',
+      [item('a'), item('b'), item('c', 2)],
+      '- a\n- b\n  - c\n',
+      [item('a'), item('b'), item('c', 1)],
+    ],
+    [
+      'an empty item nested under a line of text at the depth and kind of the item before it',
+      [item('a'), numbered('', 1), item('c', 2)],
+      '- a\n-\n  - c\n',
+      [item('a'), item(''), item('c', 1)],
+    ],
+  ])('writes %s', (_, items, markdown, reloaded) => {
+    const doc = docOf(items.map((each, index) => ({ id: `i${index}`, ...each })));
+    expect(saved(doc)).toBe(markdown);
+    expect(shapeOf(loaded(markdown))).toEqual(reloaded);
   });
 });
 

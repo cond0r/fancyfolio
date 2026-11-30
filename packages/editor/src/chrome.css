@@ -505,6 +505,128 @@
   }
 }
 
+:where([data-ff-editor]) {
+  counter-reset: ff-list-0 ff-list-1 ff-list-2 ff-list-3 ff-list-4 ff-list-5;
+}
+
+:where(
+  [data-ff-editor] [data-block-id]:not([data-block-type="listItem"]),
+  [data-ff-editor] [data-block-id]:not([data-block-type="listItem"]) + [data-block-type="listItem"]
+) {
+  counter-set: ff-list-0 0 ff-list-1 0 ff-list-2 0 ff-list-3 0 ff-list-4 0 ff-list-5 0;
+}
+
+:where([data-ff-list]) {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5em;
+}
+
+:where([data-ff-list])::before {
+  flex: none;
+  min-width: 1.5em;
+  text-align: end;
+  content: "•";
+  font-variant-numeric: tabular-nums;
+}
+
+:where([data-ff-list] > [data-field]) {
+  flex: 1;
+  min-width: 0;
+}
+
+:where([data-ff-list="bullet"][data-depth="0"]) {
+  counter-set: ff-list-0 0 ff-list-1 0 ff-list-2 0 ff-list-3 0 ff-list-4 0 ff-list-5 0;
+}
+
+:where([data-ff-list="bullet"][data-depth="1"], [data-ff-list="ordered"][data-depth="0"]) {
+  counter-set: ff-list-1 0 ff-list-2 0 ff-list-3 0 ff-list-4 0 ff-list-5 0;
+}
+
+:where([data-ff-list="bullet"][data-depth="2"], [data-ff-list="ordered"][data-depth="1"]) {
+  counter-set: ff-list-2 0 ff-list-3 0 ff-list-4 0 ff-list-5 0;
+}
+
+:where([data-ff-list="bullet"][data-depth="3"], [data-ff-list="ordered"][data-depth="2"]) {
+  counter-set: ff-list-3 0 ff-list-4 0 ff-list-5 0;
+}
+
+:where([data-ff-list="bullet"][data-depth="4"], [data-ff-list="ordered"][data-depth="3"]) {
+  counter-set: ff-list-4 0 ff-list-5 0;
+}
+
+:where([data-ff-list="bullet"][data-depth="5"], [data-ff-list="ordered"][data-depth="4"]) {
+  counter-set: ff-list-5 0;
+}
+
+:where([data-ff-list="ordered"][data-depth="0"]) {
+  counter-increment: ff-list-0;
+}
+
+:where([data-ff-list="ordered"][data-depth="0"])::before {
+  content: counter(ff-list-0) ".";
+}
+
+:where([data-ff-list="ordered"][data-depth="1"]) {
+  counter-increment: ff-list-1;
+}
+
+:where([data-ff-list="ordered"][data-depth="1"])::before {
+  content: counter(ff-list-1) ".";
+}
+
+:where([data-ff-list][data-depth="1"]) {
+  margin-inline-start: 2em;
+}
+
+:where([data-ff-list="ordered"][data-depth="2"]) {
+  counter-increment: ff-list-2;
+}
+
+:where([data-ff-list="ordered"][data-depth="2"])::before {
+  content: counter(ff-list-2) ".";
+}
+
+:where([data-ff-list][data-depth="2"]) {
+  margin-inline-start: 4em;
+}
+
+:where([data-ff-list="ordered"][data-depth="3"]) {
+  counter-increment: ff-list-3;
+}
+
+:where([data-ff-list="ordered"][data-depth="3"])::before {
+  content: counter(ff-list-3) ".";
+}
+
+:where([data-ff-list][data-depth="3"]) {
+  margin-inline-start: 6em;
+}
+
+:where([data-ff-list="ordered"][data-depth="4"]) {
+  counter-increment: ff-list-4;
+}
+
+:where([data-ff-list="ordered"][data-depth="4"])::before {
+  content: counter(ff-list-4) ".";
+}
+
+:where([data-ff-list][data-depth="4"]) {
+  margin-inline-start: 8em;
+}
+
+:where([data-ff-list="ordered"][data-depth="5"]) {
+  counter-increment: ff-list-5;
+}
+
+:where([data-ff-list="ordered"][data-depth="5"])::before {
+  content: counter(ff-list-5) ".";
+}
+
+:where([data-ff-list][data-depth="5"]) {
+  margin-inline-start: 10em;
+}
+
 @media (prefers-reduced-motion: reduce) {
   :where([data-ff-menu], [data-ff-drop]) {
     transition: none;

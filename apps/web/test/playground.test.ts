@@ -1,6 +1,6 @@
 import { isLinkUrl } from '@fancyfolio/contracts';
 import { createEditor } from '@fancyfolio/editor';
-import { Code, createReactEditor, Divider, Quote } from '@fancyfolio/editor/react';
+import { Code, createReactEditor, Divider, ListItem, Quote } from '@fancyfolio/editor/react';
 import type { Editor, EditorProps } from '@fancyfolio/editor/types';
 import { createElement, Fragment } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -11,7 +11,14 @@ import { Callout } from '../components/blocks/callout.tsx';
 import { Metric } from '../components/blocks/metric.tsx';
 
 describe('the playground editor', () => {
-  const views = { callout: Callout, metric: Metric, code: Code, quote: Quote, divider: Divider };
+  const views = {
+    callout: Callout,
+    metric: Metric,
+    listItem: ListItem,
+    code: Code,
+    quote: Quote,
+    divider: Divider,
+  };
   const host = createElement('button', { type: 'button', 'data-host': '' }, 'Comment');
 
   it.each<[string, EditorProps['renderBlockChrome'], number]>([

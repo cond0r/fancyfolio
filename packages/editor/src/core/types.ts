@@ -305,6 +305,8 @@ export type Commands = {
   readonly deleteBackward: NoArgs;
   readonly deleteForward: NoArgs;
   readonly deleteSelection: NoArgs;
+  readonly indent: NoArgs;
+  readonly outdent: NoArgs;
   readonly moveBlockTo: {
     readonly blockId: BlockId;
     readonly target: BlockId;

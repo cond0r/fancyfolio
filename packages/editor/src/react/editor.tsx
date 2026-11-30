@@ -34,7 +34,7 @@ import type {
 } from './types.ts';
 import { Heading, Paragraph, Raw } from './views.tsx';
 
-export { Code, Divider, Quote } from './views.tsx';
+export { Code, Divider, ListItem, Quote } from './views.tsx';
 
 function viewsOf<P extends readonly AnyComponent[]>(views: Views<P>): AnyViews;
 function viewsOf(views: AnyViews): AnyViews {

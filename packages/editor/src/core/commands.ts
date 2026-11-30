@@ -459,6 +459,8 @@ const defaults: DefaultHandlers = {
     marked(context, 'link', (range) => (href === null ? [] : [{ ...range, href }])),
   setColor: (context, { color }) =>
     marked(context, 'color', (range) => (color === null ? [] : [{ ...range, color }])),
+  indent: none,
+  outdent: none,
   undo: none,
   redo: none,
 };

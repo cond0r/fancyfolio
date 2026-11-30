@@ -1,7 +1,20 @@
 import type { List, ListItem, Paragraph } from 'mdast';
 import { stringifyMarkdown } from '../dialect.ts';
+import { caret, cleared } from './commands.ts';
 import { escapedInline, hasKeys, inlineOf, phrasing, schema } from './model.ts';
-import type { Block, BlockId, Component, DocView, Item, ListProps, Op, RunCodec } from './types.ts';
+import { placeOf } from './tree.ts';
+import type {
+  Block,
+  BlockId,
+  Component,
+  Context,
+  DocView,
+  Item,
+  ListProps,
+  Op,
+  Result,
+  RunCodec,
+} from './types.ts';
 
 const deepest = 5;
 
@@ -40,18 +53,33 @@ function itemsIn(node: List, depth: number, into: Item<ListProps, 'text'>[]): bo
   });
 }
 
+function settled(blocks: readonly Block[], written: boolean): Block[] {
+  let before: Block | undefined;
+  return blocks.map((block) => {
+    const stored = propsOf(block);
+    const above = before && propsOf(before);
+    const depth = Math.min(stored.depth, above === undefined ? 0 : above.depth + 1);
+    const nested =
+      written &&
+      above !== undefined &&
+      depth > above.depth &&
+      (block.fields.text ?? '') === '' &&
+      (before?.fields.text ?? '') !== '';
+    const props = nested ? above : { ...stored, depth };
+    const same = props.depth === stored.depth && props.ordered === stored.ordered;
+    before = same ? block : { ...block, props };
+    return before;
+  });
+}
+
 function runsOf(blocks: readonly Block[]): Block[][] {
   const runs: Block[][] = [];
-  let depth = -1;
-  let ordered = false;
-  for (const block of blocks) {
-    const stored = propsOf(block);
+  for (const block of settled(blocks, true)) {
+    const { ordered, depth } = propsOf(block);
     const run = runs.at(-1);
-    depth = Math.min(stored.depth, depth + 1);
-    const tidy = depth === stored.depth ? block : { ...block, props: { ...stored, depth } };
-    if (run === undefined || (depth === 0 && stored.ordered !== ordered)) runs.push([tidy]);
-    else run.push(tidy);
-    if (depth === 0) ordered = stored.ordered;
+    const first = run?.[0];
+    if (first !== undefined && (depth > 0 || propsOf(first).ordered === ordered)) run?.push(block);
+    else runs.push([block]);
   }
   return runs;
 }
@@ -110,7 +138,7 @@ function clamped(op: Op, view: DocView): Op[] {
   ];
   return lists.flatMap((ids) =>
     groupsIn(view, ids).flatMap((group) => {
-      const tidy = runsOf(group).flat();
+      const tidy = settled(group, false);
       return group.flatMap((block, index): Op[] => {
         const props = tidy[index]?.props;
         return props === undefined || props === block.props
@@ -118,6 +146,29 @@ function clamped(op: Op, view: DocView): Op[] {
           : [{ kind: 'setProps', blockId: block.id, props }];
       });
     }),
+  );
+}
+
+function itemAt({ doc, selection }: Context) {
+  if (selection.kind !== 'text') return undefined;
+  const block = doc.blocks.get(selection.blockId);
+  return block?.type === list.name ? { block, props: propsOf(block), selection } : undefined;
+}
+
+function deepened(block: Block, depth: number): Result {
+  return { ops: [{ kind: 'setProps', blockId: block.id, props: { ...propsOf(block), depth } }] };
+}
+
+function outdented(block: Block): Result {
+  const { depth } = propsOf(block);
+  return depth === 0 ? undefined : deepened(block, depth - 1);
+}
+
+function lifted(block: Block): Result {
+  return (
+    outdented(block) ?? {
+      ops: [{ kind: 'setType', blockId: block.id, type: 'paragraph', props: {} }],
+    }
   );
 }
 
@@ -135,6 +186,42 @@ export const list: Component<'listItem', ListProps, 'text', never, RunCodec<List
     },
     runs: runsOf,
     write: written,
+  },
+  commands: {
+    insertBreak(context) {
+      const at = itemAt(context);
+      if (at === undefined) return undefined;
+      const { block, props, selection } = at;
+      if ((block.fields.text ?? '') === '') return lifted(block);
+      const newId = context.newId();
+      const split: Op = {
+        kind: 'splitBlock',
+        blockId: block.id,
+        field: 'text',
+        offset: selection.from,
+        newId,
+        type: list.name,
+        props,
+      };
+      return { ops: [...cleared(selection), split], selection: caret(newId, 'text', 0) };
+    },
+    deleteBackward(context) {
+      const at = itemAt(context);
+      return at?.selection.to === 0 ? lifted(at.block) : undefined;
+    },
+    indent(context) {
+      const at = itemAt(context);
+      const place = at && placeOf(context.doc, at.block.id);
+      if (at === undefined || place === undefined) return undefined;
+      const before = context.doc.blocks.get(place.list[place.index - 1] ?? '');
+      if (before?.type !== list.name) return undefined;
+      const most = Math.min(propsOf(before).depth + 1, deepest);
+      return at.props.depth < most ? deepened(at.block, at.props.depth + 1) : undefined;
+    },
+    outdent(context) {
+      const at = itemAt(context);
+      return at && outdented(at.block);
+    },
   },
   transform: clamped,
 };

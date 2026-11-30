@@ -12,15 +12,34 @@ import { Metric } from '../../../components/blocks/metric';
 const Editor = dynamic(
   () =>
     Promise.all([import('@fancyfolio/editor/react'), import('./components')]).then(
-      ([{ Code, createReactEditor, Divider, Quote }, { components }]) =>
+      ([{ Code, createReactEditor, Divider, ListItem, Quote }, { components }]) =>
         createReactEditor({
           components,
-          views: { callout: Callout, metric: Metric, code: Code, quote: Quote, divider: Divider },
+          views: {
+            callout: Callout,
+            metric: Metric,
+            listItem: ListItem,
+            code: Code,
+            quote: Quote,
+            divider: Divider,
+          },
           insert: [
             { type: 'paragraph', props: {}, label: 'Text' },
             { type: 'heading', props: { level: 1 }, label: 'Heading 1' },
             { type: 'heading', props: { level: 2 }, label: 'Heading 2' },
             { type: 'heading', props: { level: 3 }, label: 'Heading 3' },
+            {
+              type: 'listItem',
+              props: { ordered: false, depth: 0 },
+              label: 'Bulleted list',
+              iconPath: 'M6.5 4.5h7M6.5 8h7M6.5 11.5h7M3 4.5h.01M3 8h.01M3 11.5h.01',
+            },
+            {
+              type: 'listItem',
+              props: { ordered: true, depth: 0 },
+              label: 'Numbered list',
+              iconPath: 'M6.5 4.5h7M6.5 8h7M6.5 11.5h7M2.5 3.5 3.5 3v3M2.5 10h1.5l-1.5 2h1.5',
+            },
             {
               type: 'quote',
               props: {},

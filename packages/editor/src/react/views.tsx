@@ -1,4 +1,4 @@
-import type { Block, HeadingProps, NoProps, TypedBlock } from '../core/types.ts';
+import type { Block, HeadingProps, ListProps, NoProps, TypedBlock } from '../core/types.ts';
 import type { ViewProps } from './types.ts';
 
 const headings = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'] as const;
@@ -33,4 +33,12 @@ export function Quote({ slots }: ViewProps<TypedBlock<NoProps, never, 'body'>>) 
 
 export function Divider() {
   return <hr />;
+}
+
+export function ListItem({ props, fields }: ViewProps<TypedBlock<ListProps, 'text'>>) {
+  return (
+    <div data-ff-list={props.ordered ? 'ordered' : 'bullet'} data-depth={props.depth}>
+      {fields.text}
+    </div>
+  );
 }

@@ -50,6 +50,22 @@ function marksOf(
   return entries.length > 0 ? Object.fromEntries(entries) : undefined;
 }
 
+function checked(
+  component: AnyComponent,
+  read: {
+    readonly props: unknown;
+    readonly fields: unknown;
+    readonly marks?: { readonly [field: string]: readonly Mark[] | undefined };
+  },
+  registry: Registry,
+): Reading | undefined {
+  const props = propsFor(component, read.props);
+  const fields = fieldsFor(component, read.fields);
+  if (props === undefined || fields === undefined || !admits(component, fields)) return undefined;
+  const marks = marksOf(registry, component, fields, read.marks);
+  return { type: component.name, props, fields, ...(marks && { marks }) };
+}
+
 function modelled(
   node: RootContent | undefined,
   registry: Registry,
@@ -62,12 +78,8 @@ function modelled(
   try {
     const read = component.markdown.read(node);
     if (read === undefined) return undefined;
-    const props = propsFor(component, read.props);
-    const fields = fieldsFor(component, read.fields);
-    if (props === undefined || fields === undefined || !admits(component, fields)) return undefined;
-    const marks = marksOf(registry, component, fields, read.marks);
-    const kind = { type: component.name, props, fields, ...(marks && { marks }) };
-    if (names.length === 0) return kind;
+    const kind = checked(component, read, registry);
+    if (kind === undefined || names.length === 0) return kind;
     const slots: [string, Reading[]][] = [];
     for (const name of names) {
       const nodes =

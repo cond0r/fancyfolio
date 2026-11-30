@@ -1,4 +1,4 @@
-import type { Block, HeadingProps, TypedBlock } from '../core/types.ts';
+import type { Block, HeadingProps, NoProps, TypedBlock } from '../core/types.ts';
 import type { ViewProps } from './types.ts';
 
 const headings = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'] as const;
@@ -14,4 +14,23 @@ export function Heading({ props, fields }: ViewProps<TypedBlock<HeadingProps, 't
 
 export function Raw({ fields }: ViewProps<Block>) {
   return <pre>{fields.text}</pre>;
+}
+
+export function Code({ fields }: ViewProps<TypedBlock<NoProps, 'language' | 'text'>>) {
+  return (
+    <div>
+      <div>{fields.language}</div>
+      <pre>
+        <code>{fields.text}</code>
+      </pre>
+    </div>
+  );
+}
+
+export function Quote({ slots }: ViewProps<TypedBlock<NoProps, never, 'body'>>) {
+  return <blockquote>{slots.body}</blockquote>;
+}
+
+export function Divider() {
+  return <hr />;
 }

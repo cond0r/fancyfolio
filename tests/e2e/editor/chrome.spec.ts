@@ -331,6 +331,12 @@ test.describe('on a 375 px touch screen', () => {
       expect(rect?.x).toBeGreaterThanOrEqual(0);
       expect(Math.min(rect?.width ?? 0, rect?.height ?? 0)).toBeGreaterThanOrEqual(24);
     }
+    await page.evaluate(() => {
+      document.body.style.paddingBottom = '100vh';
+    });
+    await field.evaluate((element) =>
+      element.scrollIntoView({ block: 'start', behavior: 'instant' }),
+    );
     await handle(page).tap();
     await faded(page);
     await expect(first(page)).toBeFocused();
@@ -348,10 +354,7 @@ test.describe('on a 375 px touch screen', () => {
     const offset = await gap();
     const top = (await handle(page).boundingBox())?.y;
     await page.mouse.move(5, 5);
-    await page.evaluate(() => {
-      document.body.style.paddingBottom = '100vh';
-      window.scrollBy(0, 40);
-    });
+    await page.evaluate(() => window.scrollBy(0, -40));
     await expect.poll(async () => (await handle(page).boundingBox())?.y).not.toBe(top);
     await expect.poll(gap).toBe(offset);
     await page.keyboard.press('Escape');

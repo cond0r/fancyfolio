@@ -1,70 +1,17 @@
 import { isLinkUrl } from '@fancyfolio/contracts';
 import { createEditor } from '@fancyfolio/editor';
-import { createReactEditor } from '@fancyfolio/editor/react';
-import type { Block, DocView, Editor, EditorProps } from '@fancyfolio/editor/types';
+import { Code, createReactEditor, Divider, Quote } from '@fancyfolio/editor/react';
+import type { Editor, EditorProps } from '@fancyfolio/editor/types';
 import { createElement, Fragment } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { callout, components } from '../app/(app)/playground/components.ts';
+import { components } from '../app/(app)/playground/components.ts';
 import { body } from '../app/(app)/playground/fixture.ts';
 import { Callout } from '../components/blocks/callout.tsx';
 import { Metric } from '../components/blocks/metric.tsx';
 
-const paragraph = (id: string, text = '') => ({
-  id,
-  type: 'paragraph',
-  props: {},
-  fields: { text },
-});
-
-function docOf(body: readonly string[], texts: { readonly [id: string]: string } = {}) {
-  const box = { id: 'c', type: 'callout', props: { tone: 'info' }, fields: {}, slots: { body } };
-  const children = body.map((id) => paragraph(id, texts[id]));
-  const blocks = new Map([paragraph('p', 'Before.'), box, ...children].map((b) => [b.id, b]));
-  const parentOf = (id: string) => (body.includes(id) ? { blockId: 'c', slot: 'body' } : null);
-  return { ids: ['p', 'c'], blocks, parentOf };
-}
-
-function withMetric(doc: ReturnType<typeof docOf>): DocView {
-  const metric = { id: 'm', type: 'metric', props: {}, fields: { value: '', label: '' } };
-  return { ...doc, blocks: new Map<string, Block>([...doc.blocks, ['m', metric]]) };
-}
-
-function caret(blockId: string, field = 'text', offset = 0) {
-  return { kind: 'text', blockId, field, from: offset, to: offset } as const;
-}
-
-const lower = () => ({ ops: [{ kind: 'removeBlock', blockId: 'lower' }] as const });
-
-describe('the callout component', () => {
-  const breakAt = (doc: DocView, blockId: string) =>
-    callout.commands?.insertBreak?.(
-      { doc, selection: caret(blockId), newId: () => 'n', shapeOf: () => undefined },
-      {},
-      lower,
-    );
-
-  it('moves Enter in an empty last child out of the callout, after it', () => {
-    expect(breakAt(docOf(['a', 'b'], { a: 'Kept' }), 'b')).toEqual({
-      ops: [
-        { kind: 'removeBlock', blockId: 'b' },
-        { kind: 'insertBlock', block: paragraph('n'), parent: null, index: 2 },
-      ],
-      selection: caret('n'),
-    });
-  });
-
-  it.each([
-    ['a child that is not the last', docOf(['a', 'b']), 'a'],
-    ['a last child with text', docOf(['a', 'b'], { b: 'Text' }), 'b'],
-    ['a block outside the callout', docOf(['a']), 'p'],
-    ['an empty last child with two fields', withMetric(docOf(['a', 'm'])), 'm'],
-  ])('leaves Enter in %s to the lower handlers', (_name, doc, blockId) => {
-    expect(breakAt(doc, blockId)).toBeUndefined();
-  });
-});
-
 describe('the playground editor', () => {
+  const views = { callout: Callout, metric: Metric, code: Code, quote: Quote, divider: Divider };
   const host = createElement('button', { type: 'button', 'data-host': '' }, 'Comment');
 
   it.each<[string, EditorProps['renderBlockChrome'], number]>([
@@ -76,7 +23,7 @@ describe('the playground editor', () => {
     ],
     ['only the host button when the host leaves the chrome out', () => host, 0],
   ])('renders %s for the whole document', (_name, renderBlockChrome, handles) => {
-    const Editor = createReactEditor({ components, views: { callout: Callout, metric: Metric } });
+    const Editor = createReactEditor({ components, views });
     const markup = renderToStaticMarkup(
       createElement(Editor, { markdown: body, renderBlockChrome }),
     );
@@ -85,7 +32,7 @@ describe('the playground editor', () => {
   });
 
   it('exposes every field as a textbox named by its component label', () => {
-    const Editor = createReactEditor({ components, views: { callout: Callout, metric: Metric } });
+    const Editor = createReactEditor({ components, views });
     const markup = renderToStaticMarkup(
       createElement(Editor, { markdown: body, safeHref: isLinkUrl }),
     );
@@ -108,8 +55,7 @@ describe('the playground editor', () => {
     const Editor = createReactEditor({
       components,
       views: {
-        callout: Callout,
-        metric: Metric,
+        ...views,
         paragraph: ({ fields }) => createElement('p', { className: 'lead' }, fields.text),
       },
     });

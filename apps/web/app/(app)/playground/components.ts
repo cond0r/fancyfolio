@@ -4,20 +4,8 @@ import {
   type MetricProps,
   metricProps,
 } from '@fancyfolio/contracts/blocks';
-import { containerDirective, leafDirective, placeOf } from '@fancyfolio/editor';
-import type { Block, BlockId, Component, DocView } from '@fancyfolio/editor/types';
-
-function emptyParagraph(id: BlockId): Block {
-  return { id, type: 'paragraph', props: {}, fields: { text: '' } };
-}
-
-function holding(doc: DocView, blockId: BlockId) {
-  const child = placeOf(doc, blockId);
-  const owner = child?.parent ? doc.blocks.get(child.parent.blockId) : undefined;
-  if (child === undefined || owner?.type !== 'callout') return undefined;
-  const place = placeOf(doc, owner.id);
-  return place === undefined ? undefined : { index: place.index, body: child.list };
-}
+import { code, containerDirective, divider, leafDirective, quote } from '@fancyfolio/editor';
+import type { Component } from '@fancyfolio/editor/types';
 
 export const metric: Component<'metric', MetricProps, 'value' | 'label'> = {
   name: 'metric',
@@ -56,25 +44,6 @@ export const callout: Component<'callout', CalloutProps, never, 'body'> = {
       return { ...read, slots: { body: [{ type: 'paragraph', children: [] }] } };
     },
   },
-  commands: {
-    insertBreak({ doc, selection, newId }) {
-      if (selection.kind !== 'text' || selection.from !== selection.to) return undefined;
-      const { blockId } = selection;
-      const child = doc.blocks.get(blockId);
-      const parent = holding(doc, blockId);
-      if (child === undefined || parent?.body.at(-1) !== blockId) return undefined;
-      const texts = Object.values(child.fields);
-      if (texts.length !== 1 || texts.some((text) => text !== '')) return undefined;
-      const id = newId();
-      return {
-        ops: [
-          { kind: 'removeBlock', blockId },
-          { kind: 'insertBlock', block: emptyParagraph(id), parent: null, index: parent.index + 1 },
-        ],
-        selection: { kind: 'text', blockId: id, field: 'text', from: 0, to: 0 },
-      };
-    },
-  },
 };
 
-export const components = [metric, callout] as const;
+export const components = [quote, code, divider, metric, callout] as const;

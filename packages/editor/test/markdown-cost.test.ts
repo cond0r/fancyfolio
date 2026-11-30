@@ -1,8 +1,10 @@
 import type { Root } from 'mdast';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { list } from '../src/core/list.ts';
 import { load, save } from '../src/core/markdown.ts';
 import { docOf } from '../src/core/model.ts';
 import { apply } from '../src/core/ops.ts';
+import { registryOf } from '../src/core/registry.ts';
 import { counter } from './generate.ts';
 
 const calls = vi.hoisted(() => ({ parse: 0, stringify: 0 }));
@@ -56,6 +58,24 @@ describe('the cost of a save', () => {
     expect(calls).toEqual({ parse: 2, stringify: 1 });
     save(edited);
     expect(calls).toEqual({ parse: 3, stringify: 1 });
+  });
+
+  it('grows no faster saving an edited list of one-letter items than paragraphs', () => {
+    const registry = registryOf([list]);
+    const callsFor = (line: string, length: number) => {
+      const blocks = Math.floor(length / line.length);
+      const doc = load(line.repeat(blocks), counter(), registry);
+      expect(doc.ids).toHaveLength(blocks);
+      const blockId = doc.ids[1] as string;
+      const op = { kind: 'insertText', blockId, field: 'text', offset: 0, text: 'x' } as const;
+      const edited = apply(doc, op, registry).doc;
+      calls.parse = 0;
+      calls.stringify = 0;
+      expect(save(edited, registry).ok).toBe(true);
+      return calls.parse + calls.stringify;
+    };
+    const growth = (line: string) => callsFor(line, 20_000) - callsFor(line, 10_000);
+    expect(growth('- a\n')).toBeLessThanOrEqual(growth('a\n\n'));
   });
 
   it('parses an edited body at most twice however many raw blocks are left open', () => {

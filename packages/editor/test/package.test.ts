@@ -29,6 +29,7 @@ describe('the package root', () => {
       'createEditor',
       'divider',
       'leafDirective',
+      'list',
       'load',
       'mapThrough',
       'placeOf',

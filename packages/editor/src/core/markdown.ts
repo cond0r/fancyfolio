@@ -6,9 +6,13 @@ import { admits } from './ops.ts';
 import { builtins, fieldsFor, propsFor } from './registry.ts';
 import type {
   AnyComponent,
+  Beside,
   Block,
   BlockId,
+  Codec,
   Doc,
+  Edge,
+  Edges,
   Fields,
   Mark,
   Marks,
@@ -17,14 +21,22 @@ import type {
   Reading,
   Registered,
   Registry,
+  RunCodec,
   SaveResult,
   Source,
+  Sourced,
+  Unit,
   Verdict,
+  Written,
 } from './types.ts';
 
-const reads = new WeakMap<Source, Read>();
-const rawTypes = new WeakMap<Block, readonly string[]>();
+const sourced = new WeakMap<Source, Sourced>();
+const rawShapes = new WeakMap<
+  Block,
+  { readonly types: readonly string[]; readonly edges: Edges }
+>();
 const canonicals = new WeakMap<Block, string>();
+const none: Edge = () => undefined;
 
 function matchOf(node: RootContent): string {
   return node.type === 'leafDirective' || node.type === 'containerDirective'
@@ -66,6 +78,34 @@ function checked(
   return { type: component.name, props, fields, ...(marks && { marks }) };
 }
 
+function itemsOf(nodes: readonly RootContent[], registry: Registry): Reading[] | undefined {
+  const items: Reading[] = [];
+  for (const node of nodes) {
+    const component = registry.matches.get(matchOf(node));
+    const codec = component?.markdown;
+    if (component === undefined || codec?.match !== 'list') return undefined;
+    try {
+      for (const read of codec.read(node) ?? []) {
+        const item = checked(component, read, registry);
+        if (item === undefined) return undefined;
+        items.push(item);
+      }
+    } catch {
+      return undefined;
+    }
+    if (items.length === 0) return undefined;
+  }
+  return items;
+}
+
+function readingsOf(node: RootContent, registry: Registry): Reading[] | undefined {
+  if (registry.matches.get(matchOf(node))?.markdown.match === 'list') {
+    return itemsOf([node], registry);
+  }
+  const read = modelled(node, registry, true);
+  return read && [read];
+}
+
 function modelled(
   node: RootContent | undefined,
   registry: Registry,
@@ -73,10 +113,12 @@ function modelled(
 ): Reading | undefined {
   if (node === undefined) return undefined;
   const component = registry.matches.get(matchOf(node));
+  const codec = component?.markdown;
   const names = component?.slots ?? [];
-  if (component === undefined || (nested && names.length > 0)) return undefined;
+  if (component === undefined || codec === undefined || codec.match === 'list') return undefined;
+  if (nested && names.length > 0) return undefined;
   try {
-    const read = component.markdown.read(node);
+    const read = codec.read(node);
     if (read === undefined) return undefined;
     const kind = checked(component, read, registry);
     if (kind === undefined || names.length === 0) return kind;
@@ -87,9 +129,9 @@ function modelled(
       if (!Array.isArray(nodes)) return undefined;
       const children: Reading[] = [];
       for (const child of nodes) {
-        const each = modelled(child, registry, true);
+        const each = readingsOf(child, registry);
         if (each === undefined) return undefined;
-        children.push(each);
+        children.push(...each);
       }
       slots.push([name, children]);
     }
@@ -132,10 +174,37 @@ function rawBlock(id: BlockId, text: string): Block {
   return { id, type: 'raw', props: {}, fields: { text } };
 }
 
-function codecOf(block: Block, registry: Registry): AnyComponent['markdown'] {
+function codecOf(block: Block, registry: Registry): Codec<unknown, string, string> {
   const codec = registry.components.get(block.type)?.markdown;
-  if (codec === undefined) throw new Error(`block type ${block.type} has no markdown codec`);
+  if (codec === undefined || codec.match === 'list') {
+    throw new Error(`block type ${block.type} has no markdown codec of its own`);
+  }
   return codec;
+}
+
+function runCodecOf(type: string, registry: Registry): RunCodec<unknown, string> | undefined {
+  const codec = registry.components.get(type)?.markdown;
+  return codec?.match === 'list' ? codec : undefined;
+}
+
+function unitsOf(blocks: readonly Block[], registry: Registry): Unit[] {
+  const units: Unit[] = [];
+  for (let at = 0; at < blocks.length; ) {
+    const head = blocks[at];
+    const codec = runCodecOf(head.type, registry);
+    if (codec === undefined) {
+      units.push({ head });
+      at += 1;
+      continue;
+    }
+    let end = at + 1;
+    while (end < blocks.length && blocks[end].type === head.type) end += 1;
+    for (const run of codec.runs(blocks.slice(at, end))) {
+      units.push({ head: blocks[at], run });
+      at += run.length;
+    }
+  }
+  return units;
 }
 
 function span(node: Nodes): { start: number; end: number } {
@@ -144,6 +213,20 @@ function span(node: Nodes): { start: number; end: number } {
     throw new Error(`markdown node ${node.type} has no source position`);
   }
   return { start: start.offset, end: end.offset };
+}
+
+function markerOf(node: RootContent | undefined, markdown: string): string | undefined {
+  if (node?.type !== 'list') return undefined;
+  const { start } = span(node);
+  return node.ordered ? /^\d+([.)])/.exec(markdown.slice(start, start + 10))?.[1] : markdown[start];
+}
+
+function edgesOf(nodes: readonly RootContent[], markdown: string): Edges {
+  return { first: markerOf(nodes[0], markdown), last: markerOf(nodes.at(-1), markdown) };
+}
+
+function sameKind(list: RootContent, next: RootContent): boolean {
+  return list.type === 'list' && next.type === 'list' && !list.ordered === !next.ordered;
 }
 
 function isGuarded(tree: Root): boolean {
@@ -177,27 +260,46 @@ export function load(markdown: string, newId: () => BlockId, registry: Registry 
   const blocks: Block[] = [];
   const all: Block[] = [];
   const sources = new Map<BlockId, Source>();
+  const nodes = tree.children;
   let end = 0;
-  for (const [index, node] of tree.children.entries()) {
-    const at = span(node);
-    const lineStart = Math.max(end, body.lastIndexOf('\n', at.start - 1) + 1);
-    const slice = body.slice(lineStart, at.end);
-    const read = modelled(node, registry);
+  let afterId: BlockId | null = null;
+  for (let index = 0; index < nodes.length; index += 1) {
+    const node = nodes[index];
+    const lineStart = Math.max(end, body.lastIndexOf('\n', span(node).start - 1) + 1);
+    const items = itemsOf([node], registry);
+    let last = node;
+    while (items !== undefined && index + 1 < nodes.length) {
+      const next = nodes[index + 1];
+      const more = sameKind(node, next) ? itemsOf([next], registry) : undefined;
+      if (more === undefined) break;
+      items.push(...more);
+      last = next;
+      index += 1;
+    }
+    const stop = span(last).end;
+    const slice = body.slice(lineStart, stop);
+    const read = items === undefined ? modelled(node, registry) : undefined;
     const [block, ...children] =
-      read === undefined ? [rawBlock(nextId(), slice)] : blocksOf(read, nextId);
+      items?.map((each) => blockOf(each, nextId())) ??
+      (read === undefined ? [rawBlock(nextId(), slice)] : blocksOf(read, nextId));
     if (block === undefined) throw new Error('a markdown node has no block');
     const source: Source = {
       markdown: slice,
-      afterId: blocks.at(-1)?.id ?? null,
+      afterId,
       gap: body.slice(end, lineStart),
-      ...(index === tree.children.length - 1 && { trailing: body.slice(at.end) }),
+      ...(index === nodes.length - 1 && { trailing: body.slice(stop) }),
     };
-    reads.set(source, read ?? null);
-    if (read === undefined) rawTypes.set(block, [node.type]);
-    blocks.push(block);
+    const edges = edgesOf([node, last], body);
+    sourced.set(source, { read: read ?? null, ...(items && { items }), edges });
+    if (items === undefined && read === undefined) {
+      rawShapes.set(block, { types: [node.type], edges });
+    }
+    const top = items === undefined ? [block] : [block, ...children];
+    blocks.push(...top);
     all.push(block, ...children);
     sources.set(block.id, source);
-    end = at.end;
+    afterId = block.id;
+    end = stop;
   }
   if (blocks.length === 0) {
     return docOf([{ id: nextId(), type: 'paragraph', props: {}, fields: { text: '' } }]);
@@ -209,18 +311,35 @@ export function load(markdown: string, newId: () => BlockId, registry: Registry 
   };
 }
 
-function writtenChildren(block: Block, slot: string, doc: Doc, registry: Registry): Block[] {
-  return childrenOf(block, slot, doc).filter((child) => !isBlank(canonical(child, doc, registry)));
+function slotUnits(block: Block, slot: string, doc: Doc, registry: Registry): Unit[] {
+  return unitsOf(childrenOf(block, slot, doc), registry).filter(
+    (unit) => unit.run !== undefined || !isBlank(canonical(unit.head, doc, registry)),
+  );
+}
+
+function slotMarkdown(block: Block, slot: string, doc: Doc, registry: Registry): Html[] {
+  const units = slotUnits(block, slot, doc, registry);
+  let edge = none;
+  return units.map(({ head, run }, index): Html => {
+    const each =
+      run === undefined
+        ? { markdown: canonical(head, doc, registry), verbatim: false, last: lastEdge(head) }
+        : runWriting(
+            run,
+            undefined,
+            false,
+            beside(edge, units, index, doc, registry),
+            doc,
+            registry,
+          );
+    edge = each.last;
+    return { type: 'html', value: each.markdown };
+  });
 }
 
 function written(block: Block, doc: Doc, registry: Registry): string {
   const slots = Object.fromEntries(
-    Object.keys(block.slots ?? {}).map((slot) => [
-      slot,
-      writtenChildren(block, slot, doc, registry).map(
-        (child): Html => ({ type: 'html', value: canonical(child, doc, registry) }),
-      ),
-    ]),
+    Object.keys(block.slots ?? {}).map((slot) => [slot, slotMarkdown(block, slot, doc, registry)]),
   );
   const node = codecOf(block, registry).write(block, slots);
   const markdown = stringifyMarkdown({ type: 'root', children: [node] }).replace(/\n$/, '');
@@ -244,13 +363,28 @@ function matches(read: Read | undefined, block: Block, doc: Doc, registry: Regis
   return slots.every((slot) => {
     const reads = (
       read.slots !== undefined && Object.hasOwn(read.slots, slot) ? read.slots[slot] : []
-    ).filter((each) => !isBlank(written(blockOf(each, ''), doc, registry)));
-    const children = writtenChildren(block, slot, doc, registry);
-    return (
-      reads.length === children.length &&
-      children.every((child, index) => matches(reads[index], child, doc, registry))
+    ).filter(
+      (each) =>
+        runCodecOf(each.type, registry) !== undefined ||
+        !isBlank(written(blockOf(each, ''), doc, registry)),
     );
+    const children = slotUnits(block, slot, doc, registry).flatMap(
+      ({ head, run }) => run ?? [head],
+    );
+    return sameItems(reads, children, doc, registry);
   });
+}
+
+function sameItems(
+  reads: readonly Reading[],
+  blocks: readonly Block[],
+  doc: Doc,
+  registry: Registry,
+): boolean {
+  return (
+    reads.length === blocks.length &&
+    blocks.every((block, index) => matches(reads[index], block, doc, registry))
+  );
 }
 
 function readsBack(
@@ -267,6 +401,16 @@ function readsBack(
   );
 }
 
+function runReadsBack(
+  run: readonly Block[],
+  nodes: readonly RootContent[],
+  doc: Doc,
+  registry: Registry,
+): boolean {
+  const items = itemsOf(nodes, registry);
+  return items !== undefined && sameItems(items, run, doc, registry);
+}
+
 function canonical(block: Block, doc: Doc, registry: Registry): string {
   if (isRaw(block.type)) return block.fields.text;
   const container = block.slots !== undefined;
@@ -281,26 +425,114 @@ function canonical(block: Block, doc: Doc, registry: Registry): string {
   return chosen;
 }
 
-function parsedAlone(markdown: string): Root {
+function relisted(markdown: string, avoid: readonly (string | undefined)[]) {
+  const markers = /^\d/.test(markdown) ? ['.', ')'] : ['-', '*', '+'];
+  const marker = markers.find((each) => !avoid.includes(each)) ?? markers[0];
+  const markdownAt = (_: string, digits: string) => digits + marker;
+  return { markdown: markdown.replace(/^(\d*)[-.](?= |$)/gm, markdownAt), marker };
+}
+
+function runWritten(
+  run: readonly Block[],
+  avoid: readonly (string | undefined)[],
+  escaped: boolean,
+  doc: Doc,
+  registry: Registry,
+): { markdown: string; marker: string } {
+  const codec = runCodecOf(run[0]?.type ?? '', registry);
+  if (codec === undefined) throw new Error('a list run has no run codec');
+  const plain = relisted(codec.write(run, escaped), avoid);
+  if (escaped || runReadsBack(run, parseMarkdown(plain.markdown).children, doc, registry)) {
+    return plain;
+  }
+  return relisted(codec.write(run, true), avoid);
+}
+
+function absorbed(edge: Edge, markdown: string): boolean {
+  return /^[\t ]/.test(markdown) && edge() !== undefined;
+}
+
+function clashes(edge: string | undefined, marker: string | undefined): boolean {
+  return edge !== undefined && edge === marker;
+}
+
+function runWriting(
+  run: readonly Block[],
+  source: Source | undefined,
+  escaped: boolean,
+  { before, after, lead }: Beside,
+  doc: Doc,
+  registry: Registry,
+): Written {
+  if (source !== undefined && !escaped) {
+    const { items, edges } = sourcedOf(source, registry);
+    if (
+      items !== undefined &&
+      !clashes(before(), edges.first) &&
+      !clashes(after(), edges.last) &&
+      !absorbed(lead, source.markdown) &&
+      sameItems(items, run, doc, registry)
+    ) {
+      return { markdown: source.markdown, verbatim: true, last: () => edges.last };
+    }
+  }
+  const { markdown, marker } = runWritten(run, [before(), after()], escaped, doc, registry);
+  return { markdown, verbatim: false, last: () => marker };
+}
+
+function lastEdge(block: Block): Edge {
+  return isRaw(block.type) ? () => rawShape(block).edges.last : none;
+}
+
+function nextEdge(units: readonly Unit[], index: number, doc: Doc, registry: Registry): Edge {
+  for (let at = index + 1; at < units.length; at += 1) {
+    const { head, run } = units[at];
+    if (run !== undefined || head.slots !== undefined) return none;
+    if (isRaw(head.type)) {
+      if (!isBlank(head.fields.text)) return () => rawShape(head).edges.first;
+    } else if (!isBlank(canonical(head, doc, registry))) {
+      return none;
+    }
+  }
+  return none;
+}
+
+function beside(
+  before: Edge,
+  units: readonly Unit[],
+  index: number,
+  doc: Doc,
+  registry: Registry,
+  lead = before,
+): Beside {
+  return { before, after: nextEdge(units, index, doc, registry), lead };
+}
+
+function alone(markdown: string): string {
   // the parser drops a BOM only at the start of the body, where save never writes one
-  return parseMarkdown(markdown.startsWith('\uFEFF') ? `\n${markdown}` : markdown);
+  return markdown.startsWith('﻿') ? `\n${markdown}` : markdown;
 }
 
-function sourceRead(source: Source, registry: Registry): Read {
-  const known = reads.get(source);
+function sourcedOf(source: Source, registry: Registry): Sourced {
+  const known = sourced.get(source);
   if (known !== undefined) return known;
-  const nodes = parsedAlone(source.markdown).children;
+  const markdown = alone(source.markdown);
+  const nodes = parseMarkdown(markdown).children;
   const read = (nodes.length === 1 ? modelled(nodes[0], registry) : undefined) ?? null;
-  reads.set(source, read);
-  return read;
+  const items = itemsOf(nodes, registry);
+  const found = { read, ...(items && { items }), edges: edgesOf(nodes, markdown) };
+  sourced.set(source, found);
+  return found;
 }
 
-function typesAlone(block: Block): readonly string[] {
-  const known = rawTypes.get(block);
+function rawShape(block: Block) {
+  const known = rawShapes.get(block);
   if (known !== undefined) return known;
-  const types = parsedAlone(block.fields.text).children.map((node) => node.type);
-  rawTypes.set(block, types);
-  return types;
+  const markdown = alone(block.fields.text);
+  const nodes = parseMarkdown(markdown).children;
+  const shape = { types: nodes.map((node) => node.type), edges: edgesOf(nodes, markdown) };
+  rawShapes.set(block, shape);
+  return shape;
 }
 
 function writing(
@@ -315,10 +547,23 @@ function writing(
   }
   const escaped = escaping ? codecOf(block, registry).escaped?.(block) : undefined;
   if (escaped !== undefined) return { markdown: escaped, verbatim: false };
-  if (source !== undefined && matches(sourceRead(source, registry), block, doc, registry)) {
+  if (source !== undefined && matches(sourcedOf(source, registry).read, block, doc, registry)) {
     return { markdown: source.markdown, verbatim: true };
   }
   return { markdown: canonical(block, doc, registry), verbatim: false };
+}
+
+function settled(
+  block: Block,
+  { markdown, verbatim }: { markdown: string; verbatim: boolean },
+  before: Edge,
+  doc: Doc,
+  registry: Registry,
+): Written {
+  if (verbatim && !isRaw(block.type) && absorbed(before, markdown)) {
+    return { markdown: canonical(block, doc, registry), verbatim: false, last: none };
+  }
+  return { markdown, verbatim, last: lastEdge(block) };
 }
 
 function gapBefore(
@@ -336,24 +581,46 @@ function layout(
   doc: Doc,
   escaping: ReadonlySet<BlockId>,
   registry: Registry,
-): { parts: Part[]; exact: boolean } {
+): { parts: Part[]; exact: boolean; trailing: string | undefined } {
+  const units = unitsOf(
+    doc.ids.map((id) => {
+      const block = doc.blocks.get(id);
+      if (block === undefined) throw new Error(`block ${id} is missing`);
+      return block;
+    }),
+    registry,
+  );
   const parts: Part[] = [];
   let exact = true;
   let previous: BlockId | null = null;
-  for (const id of doc.ids) {
-    const block = doc.blocks.get(id);
-    if (block === undefined) throw new Error(`block ${id} is missing`);
-    const source = doc.sources.get(id);
-    const { markdown, verbatim } = writing(block, source, escaping.has(id), doc, registry);
+  let edge = none;
+  for (const [index, { head, run }] of units.entries()) {
+    const source = doc.sources.get(head.id);
+    const escaped = escaping.has(head.id);
+    const prior = parts.at(-1);
+    const lead = prior?.verbatim && source?.afterId === prior.block.id ? none : edge;
+    const { markdown, verbatim, last } =
+      run === undefined
+        ? settled(head, writing(head, source, escaped, doc, registry), lead, doc, registry)
+        : runWriting(
+            run,
+            source,
+            escaped,
+            beside(edge, units, index, doc, registry, lead),
+            doc,
+            registry,
+          );
     exact &&= verbatim && source?.afterId === previous;
-    previous = id;
+    previous = head.id;
     if (isBlank(markdown)) continue;
+    edge = last;
     const gap = gapBefore(parts.at(-1), source, verbatim);
-    const bom = gap === '' && markdown.startsWith('\uFEFF');
-    parts.push({ block, gap: bom ? '\n' : gap, markdown, verbatim });
+    const bom = gap === '' && markdown.startsWith('﻿');
+    parts.push({ block: head, gap: bom ? '\n' : gap, markdown, verbatim, ...(run && { run }) });
   }
-  return { parts, exact };
+  return { parts, exact, trailing: doc.sources.get(units.at(-1)?.head.id ?? '')?.trailing };
 }
+
 function joined(parts: readonly Part[], trailing: string | undefined): string {
   const body = parts.map((part) => part.gap + part.markdown).join('');
   if (trailing !== undefined) return body + trailing;
@@ -404,13 +671,17 @@ function verdict(
   const found = placed(parts, tree);
   if (typeof found === 'string') return { ok: false, reason: 'misread', blockId: found };
   const unread = new Set<BlockId>();
-  for (const [index, { block }] of parts.entries()) {
+  for (const [index, { block, run }] of parts.entries()) {
     const nodes = found[index];
     if (!isRaw(block.type)) {
-      if (!readsBack(block, nodes, doc, registry)) unread.add(block.id);
+      const back =
+        run === undefined
+          ? readsBack(block, nodes, doc, registry)
+          : runReadsBack(run, nodes, doc, registry);
+      if (!back) unread.add(block.id);
       continue;
     }
-    const types = typesAlone(block);
+    const { types } = rawShape(block);
     if (nodes.length !== types.length || nodes.some((node, at) => node.type !== types[at])) {
       return { ok: false, reason: 'misread', blockId: block.id };
     }
@@ -419,8 +690,7 @@ function verdict(
 }
 
 export function save(doc: Doc, registry: Registry = builtins): SaveResult {
-  const trailing = doc.sources.get(doc.ids.at(-1) ?? '')?.trailing;
-  const { parts, exact } = layout(doc, new Set(), registry);
+  const { parts, exact, trailing } = layout(doc, new Set(), registry);
   if (exact && trailing !== undefined) return { ok: true, markdown: joined(parts, trailing) };
   const first = verdict(parts, trailing, doc, registry);
   if (first.ok || first.reason !== 'unread') return first;

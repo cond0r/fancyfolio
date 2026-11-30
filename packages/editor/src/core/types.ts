@@ -87,11 +87,25 @@ export type Codec<Props, Field extends string, Slot extends string = never> = {
   escaped?(block: TypedBlock<Props, Field, Slot>): string;
 };
 
+export type Item<Props, Field extends string> = {
+  readonly props: Props;
+  readonly fields: { readonly [F in Field]: string };
+  readonly marks?: { readonly [F in Field]?: readonly Mark[] };
+};
+
+export type RunCodec<Props, Field extends string> = {
+  readonly match: 'list';
+  read(node: RootContent): readonly Item<Props, Field>[] | undefined;
+  runs(blocks: readonly Block[]): readonly (readonly Block[])[];
+  write(run: readonly Block[], escaped: boolean): string;
+};
+
 export type Component<
   Name extends string,
   Props,
   Field extends string,
   Slot extends string = never,
+  Markdown extends Codec<Props, Field, Slot> | RunCodec<Props, Field> = Codec<Props, Field, Slot>,
 > = {
   readonly name: Name;
   readonly props: StandardSchemaV1<unknown, Props>;
@@ -99,13 +113,19 @@ export type Component<
   readonly labels: { readonly [F in Field]: string };
   readonly marks?: readonly Field[];
   readonly slots?: readonly Slot[];
-  readonly markdown: Codec<Props, Field, Slot>;
+  readonly markdown: Markdown;
   readonly accepts?: { readonly [F in Field]?: (text: string) => boolean };
   readonly commands?: Handlers;
   readonly transform?: (op: Op, after: DocView) => readonly Op[];
 };
 
-export type AnyComponent = Component<string, unknown, string, string>;
+export type AnyComponent = Component<
+  string,
+  unknown,
+  string,
+  string,
+  Codec<unknown, string, string> | RunCodec<unknown, string>
+>;
 
 export type PropsOf<C extends AnyComponent> = StandardSchemaV1.InferOutput<C['props']>;
 
@@ -138,6 +158,8 @@ export type Container<Props, Field extends string, Slot extends string> = Direct
 export type NoProps = { readonly [key: string]: never };
 
 export type HeadingProps = { readonly level: HeadingLevel };
+
+export type ListProps = { readonly ordered: boolean; readonly depth: number };
 
 export type Fallback = Omit<Component<'raw', NoProps, 'text'>, 'markdown'>;
 
@@ -411,6 +433,7 @@ export type Read = Reading | null;
 
 export type Part = {
   readonly block: Block;
+  readonly run?: readonly Block[];
   readonly gap: string;
   readonly markdown: string;
   readonly verbatim: boolean;
@@ -419,3 +442,23 @@ export type Part = {
 export type Verdict =
   | SaveResult
   | { readonly ok: false; readonly reason: 'unread'; readonly ids: ReadonlySet<BlockId> };
+
+export type Edges = { readonly first: string | undefined; readonly last: string | undefined };
+
+export type Sourced = {
+  readonly read: Read;
+  readonly items?: readonly Reading[];
+  readonly edges: Edges;
+};
+
+export type Unit = { readonly head: Block; readonly run?: readonly Block[] };
+
+export type Edge = () => string | undefined;
+
+export type Written = {
+  readonly markdown: string;
+  readonly verbatim: boolean;
+  readonly last: Edge;
+};
+
+export type Beside = { readonly before: Edge; readonly after: Edge; readonly lead: Edge };

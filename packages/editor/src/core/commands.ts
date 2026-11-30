@@ -15,14 +15,16 @@ import type {
   MarkType,
   Op,
   Parent,
+  Place,
   Registered,
   Result,
   Run,
   Selection,
   Span,
+  TextSelection,
 } from './types.ts';
 
-function caret(blockId: BlockId, field: string, offset: number): Selection {
+export function caret(blockId: BlockId, field: string, offset: number): Selection {
   return { kind: 'text', blockId, field, from: offset, to: offset };
 }
 
@@ -50,7 +52,7 @@ function textAt({ doc, selection }: Context) {
   return block === undefined ? undefined : { block, ...selection };
 }
 
-function cleared({ blockId, field, from, to }: Extract<Selection, { kind: 'text' }>): Op[] {
+export function cleared({ blockId, field, from, to }: Extract<Selection, { kind: 'text' }>): Op[] {
   return from < to ? [{ kind: 'deleteText', blockId, field, from, to }] : [];
 }
 
@@ -177,7 +179,7 @@ function merging(context: Context, offset: -1 | 1): Result {
 }
 
 function nextField(
-  { doc, newId }: Context,
+  context: Context,
   block: Block,
   index: number,
   names: readonly string[],
@@ -185,20 +187,33 @@ function nextField(
   if (index === -1) return undefined;
   const next = names[index + 1];
   if (next !== undefined) return { ops: [], selection: caret(block.id, next, 0) };
-  const place = placeOf(doc, block.id);
-  if (place === undefined) return undefined;
+  return paragraphAfter(context, block.id);
+}
+
+function paragraphAt(newId: () => BlockId, parent: Parent, index: number) {
   const id = newId();
-  return {
-    ops: [
-      {
-        kind: 'insertBlock',
-        block: emptyParagraph(id),
-        parent: place.parent,
-        index: place.index + 1,
-      },
-    ],
-    selection: caret(id, 'text', 0),
-  };
+  const ops: Op[] = [{ kind: 'insertBlock', block: emptyParagraph(id), parent, index }];
+  return { ops, selection: caret(id, 'text', 0) };
+}
+
+export function paragraphAfter({ doc, newId }: Context, blockId: BlockId) {
+  const place = placeOf(doc, blockId);
+  return place && paragraphAt(newId, place.parent, place.index + 1);
+}
+
+function leaving(context: Context, at: TextSelection & { readonly block: Block }): Result {
+  if (soleField(at.block) !== at.field || textOf(at.block) !== '') return undefined;
+  const child = placeOf(context.doc, at.blockId);
+  if (child?.parent == null || child.index !== child.list.length - 1) return undefined;
+  const below = paragraphAfter(context, child.parent.blockId);
+  return below && { ...below, ops: [{ kind: 'removeBlock', blockId: at.blockId }, ...below.ops] };
+}
+
+function beyond({ doc, newId }: Context, place: Place, index: number) {
+  const nextId = place.list[place.index + 1];
+  const next = nextId === undefined ? undefined : doc.blocks.get(nextId);
+  if (next !== undefined) return { ops: [], selection: caretIn(doc, next) };
+  return paragraphAt(newId, place.parent, index);
 }
 
 function selected(context: Context): Result {
@@ -292,6 +307,8 @@ const defaults: DefaultHandlers = {
   insertBreak(context) {
     const at = textAt(context);
     if (at === undefined) return undefined;
+    const left = leaving(context, at);
+    if (left !== undefined) return left;
     const names = Object.keys(at.block.fields);
     if (names.length > 1) return nextField(context, at.block, names.indexOf(at.field), names);
     if (soleField(at.block) !== at.field) return undefined;
@@ -348,7 +365,8 @@ const defaults: DefaultHandlers = {
     if (block === undefined || place === undefined) return undefined;
     return { ops: copies(doc, block, newId, place.parent, place.index + 1) };
   },
-  insertBlockAfter({ doc, newId, shapeOf }, { blockId, type, props }) {
+  insertBlockAfter(context, { blockId, type, props }) {
+    const { doc, newId, shapeOf } = context;
     const place = placeOf(doc, blockId);
     const shape = shapeOf(type);
     if (place === undefined || shape === undefined) return undefined;
@@ -363,6 +381,12 @@ const defaults: DefaultHandlers = {
     };
     const [field] = shape.fields;
     const [first] = fills;
+    const into =
+      field !== undefined
+        ? { ops: [], selection: caret(id, field, 0) }
+        : first !== undefined
+          ? { ops: [], selection: caret(first.fill, 'text', 0) }
+          : beyond(context, place, place.index + 2);
     return {
       ops: [
         { kind: 'insertBlock', block, parent: place.parent, index: place.index + 1 },
@@ -374,19 +398,17 @@ const defaults: DefaultHandlers = {
             index: 0,
           }),
         ),
+        ...into.ops,
       ],
-      selection:
-        field !== undefined
-          ? caret(id, field, 0)
-          : first !== undefined
-            ? caret(first.fill, 'text', 0)
-            : { kind: 'blocks', ids: [id] },
+      selection: into.selection,
     };
   },
-  turnInto({ doc, selection, shapeOf }, { blockId, type, props, replace }) {
+  turnInto(context, { blockId, type, props, replace }) {
+    const { doc, selection, shapeOf } = context;
     const block = doc.blocks.get(blockId);
     const shape = shapeOf(type);
-    if (block === undefined || shape === undefined) return undefined;
+    const place = placeOf(doc, blockId);
+    if (block === undefined || shape === undefined || place === undefined) return undefined;
     const cut = Object.entries(block.fields).flatMap(([field, text]): Op[] =>
       replace && text !== ''
         ? [{ kind: 'deleteText', blockId, field, from: 0, to: text.length }]
@@ -398,13 +420,16 @@ const defaults: DefaultHandlers = {
       selection.blockId === blockId &&
       shape.fields.includes(selection.field);
     const [field] = shape.fields;
+    const into =
+      field === undefined && shape.slots.length === 0
+        ? beyond(context, place, place.index + 1)
+        : undefined;
     return {
-      ops: [...cut, { kind: 'setType', blockId, type, props }],
+      ops: [...cut, { kind: 'setType', blockId, type, props }, ...(into?.ops ?? [])],
       selection: kept
         ? selection
-        : field === undefined
-          ? { kind: 'blocks', ids: [blockId] }
-          : caret(blockId, field, 0),
+        : (into?.selection ??
+          (field === undefined ? { kind: 'blocks', ids: [blockId] } : caret(blockId, field, 0))),
     };
   },
   toggleMark: (context, { mark }) =>

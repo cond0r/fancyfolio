@@ -20,6 +20,7 @@ import type {
   Doc,
   DocView,
   Fail,
+  Fields,
   Json,
   Mark,
   Marks,
@@ -316,6 +317,37 @@ function textIn(op: Op, block: Block, component: Registered, field: string): str
   return block.fields[field];
 }
 
+function admitted(component: Registered, field: string, text: string, head = '', tail = '') {
+  const accepts = component.accepts?.[field];
+  if (accepts === undefined || accepts(head + text + tail)) return text;
+  let kept = '';
+  for (const char of text) if (accepts(head + kept + char + tail)) kept += char;
+  return kept;
+}
+
+export function admits(component: Registered, fields: Fields): boolean {
+  return Object.entries(fields).every(([field, text]) => admitted(component, field, text) === text);
+}
+
+function allowed(
+  component: Registered,
+  field: string,
+  text: string,
+  fail: Fail | undefined,
+  head?: string,
+  tail?: string,
+): string {
+  const kept = admitted(component, field, text, head, tail);
+  if (kept !== text) fail?.('the field does not accept the text');
+  return kept;
+}
+
+function allowedFields(component: Registered, fields: Fields, fail: Fail | undefined): Fields {
+  return Object.fromEntries(
+    Object.entries(fields).map(([field, text]) => [field, allowed(component, field, text, fail)]),
+  );
+}
+
 function withField(op: Op, block: Block, field: string, text: string): Block {
   if (!isCanonicalText(text)) refuse(op, 'text is not canonical');
   return { ...block, fields: { ...block.fields, [field]: text } };
@@ -389,7 +421,8 @@ function inserting(
   if (view.blocks.get(block.id) !== undefined) refuse(op, 'id taken');
   const component = componentOf(op, registry, block.type);
   const props = propsOf(op, component, block.props);
-  const fields = fieldsFor(component, block.fields) ?? refuse(op, 'fields do not fit the type');
+  const fitted = fieldsFor(component, block.fields) ?? refuse(op, 'fields do not fit the type');
+  const fields = allowedFields(component, fitted, failing(op, raw));
   const slots = slotsFor(op, component, block.slots, raw);
   const list = listIn(op, view, parent);
   if (parent !== null) fitsSlot(op, component);
@@ -422,15 +455,18 @@ function planned(
       const text = textIn(op, block, component, field);
       const offset = offsetIn(op, text, op.offset);
       if (op.text === '') refuse(op, 'nothing to insert');
-      const next = text.slice(0, offset) + op.text + text.slice(offset);
-      const added = marksFor(registry, component, field, op.text, op.marks ?? [], fail);
-      const marks = inserted(marksIn(block, field), offset, op.text.length, added);
+      const [head, tail] = [text.slice(0, offset), text.slice(offset)];
+      const typed = allowed(component, field, op.text, fail, head, tail);
+      const next = head + typed + tail;
+      const added =
+        typed === op.text ? marksFor(registry, component, field, typed, op.marks ?? [], fail) : [];
+      const marks = inserted(marksIn(block, field), offset, typed.length, added);
       return {
         change: {
           put: [remarked(withField(op, block, field, next), field, next, marks)],
           drop: [],
         },
-        inverse: { kind: 'deleteText', blockId, field, from: offset, to: offset + op.text.length },
+        inverse: { kind: 'deleteText', blockId, field, from: offset, to: offset + typed.length },
       };
     }
     case 'deleteText': {
@@ -439,7 +475,7 @@ function planned(
       const from = offsetIn(op, text, op.from);
       const to = offsetIn(op, text, op.to);
       if (from >= to) refuse(op, 'empty range');
-      const next = text.slice(0, from) + text.slice(to);
+      const next = allowed(component, field, text.slice(0, from) + text.slice(to), fail);
       const old = marksIn(block, field);
       const cut = sliced(old, from, to);
       const marks = deleted(old, from, to);
@@ -495,8 +531,8 @@ function planned(
       const target = componentOf(op, registry, op.type);
       const targetField = soleField(op, target);
       const props = propsOf(op, target, op.props);
-      const head = text.slice(0, offset);
-      const tail = text.slice(offset);
+      const head = allowed(component, field, text.slice(0, offset), fail);
+      const tail = allowed(target, targetField, text.slice(offset), fail);
       moving(op, block.type, op.type, head, tail);
       const place = placed(op, view, blockId);
       if (place.parent !== null) fitsSlot(op, target);
@@ -525,7 +561,7 @@ function planned(
       const head = textIn(op, previous, before, field);
       moving(op, block.type, previous.type, head, text);
       const joined = [...marksIn(previous, field), ...shifted(marksIn(block, own), head.length)];
-      const merged = withField(op, previous, field, head + text);
+      const merged = withField(op, previous, field, allowed(before, field, head + text, fail));
       const marks = marksFor(registry, before, field, head + text, joined, fail);
       const relist = relisted(
         view,
@@ -560,11 +596,15 @@ function planned(
       if (!raw && texts.some(([name, text]) => text !== '' && !target.fields.includes(name))) {
         refuse(op, 'the new type has no field for its text');
       }
-      const fields = Object.fromEntries(
-        target.fields.map((name) => [
-          name,
-          Object.hasOwn(block.fields, name) ? block.fields[name] : '',
-        ]),
+      const fields = allowedFields(
+        target,
+        Object.fromEntries(
+          target.fields.map((name) => [
+            name,
+            Object.hasOwn(block.fields, name) ? block.fields[name] : '',
+          ]),
+        ),
+        fail,
       );
       if (!raw) moving(op, block.type, op.type, '', Object.values(fields).join(''));
       const kept = block.slots ?? {};

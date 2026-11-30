@@ -69,6 +69,10 @@ export type Codec<Props, Field extends string, Slot extends string = never> = {
   readonly match:
     | 'paragraph'
     | 'heading'
+    | 'code'
+    | 'blockquote'
+    | 'thematicBreak'
+    | 'image'
     | `leafDirective:${string}`
     | `containerDirective:${string}`;
   read(node: RootContent):
@@ -96,6 +100,7 @@ export type Component<
   readonly marks?: readonly Field[];
   readonly slots?: readonly Slot[];
   readonly markdown: Codec<Props, Field, Slot>;
+  readonly accepts?: { readonly [F in Field]?: (text: string) => boolean };
   readonly commands?: Handlers;
   readonly transform?: (op: Op, after: DocView) => readonly Op[];
 };

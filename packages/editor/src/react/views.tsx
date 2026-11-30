@@ -1,4 +1,11 @@
-import type { Block, HeadingProps, ListProps, NoProps, TypedBlock } from '../core/types.ts';
+import type {
+  Block,
+  HeadingProps,
+  ImageProps,
+  ListProps,
+  NoProps,
+  TypedBlock,
+} from '../core/types.ts';
 import type { ViewProps } from './types.ts';
 
 const headings = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'] as const;
@@ -40,5 +47,22 @@ export function ListItem({ props, fields }: ViewProps<TypedBlock<ListProps, 'tex
     <div data-ff-list={props.ordered ? 'ordered' : 'bullet'} data-depth={props.depth}>
       {fields.text}
     </div>
+  );
+}
+
+export function Image({ props, fields }: ViewProps<TypedBlock<ImageProps, 'caption' | 'alt'>>) {
+  return (
+    <figure>
+      {props.src === '' ? (
+        <button type="button" data-ff-choose="">
+          Choose image
+        </button>
+      ) : (
+        <img src={props.src} alt="" />
+      )}
+      <output data-ff-upload="" aria-live="polite" />
+      <figcaption>{fields.caption}</figcaption>
+      <div>{fields.alt}</div>
+    </figure>
   );
 }

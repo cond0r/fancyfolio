@@ -28,6 +28,7 @@ describe('the package root', () => {
       'containerDirective',
       'createEditor',
       'divider',
+      'image',
       'leafDirective',
       'list',
       'load',

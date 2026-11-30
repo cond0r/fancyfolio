@@ -39,9 +39,11 @@ const canonicals = new WeakMap<Block, string>();
 const none: Edge = () => undefined;
 
 function matchOf(node: RootContent): string {
-  return node.type === 'leafDirective' || node.type === 'containerDirective'
-    ? `${node.type}:${node.name}`
-    : node.type;
+  if (node.type === 'leafDirective' || node.type === 'containerDirective') {
+    return `${node.type}:${node.name}`;
+  }
+  const [only, ...rest] = node.type === 'paragraph' ? node.children : [];
+  return only?.type === 'image' && rest.length === 0 ? 'image' : node.type;
 }
 
 function refused(reason: string): never {

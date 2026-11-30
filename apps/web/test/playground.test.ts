@@ -1,6 +1,6 @@
 import { isLinkUrl } from '@fancyfolio/contracts';
 import { createEditor } from '@fancyfolio/editor';
-import { Code, createReactEditor, Divider, ListItem, Quote } from '@fancyfolio/editor/react';
+import { Code, createReactEditor, Divider, Image, ListItem, Quote } from '@fancyfolio/editor/react';
 import type { Editor, EditorProps } from '@fancyfolio/editor/types';
 import { createElement, Fragment } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -18,6 +18,7 @@ describe('the playground editor', () => {
     code: Code,
     quote: Quote,
     divider: Divider,
+    image: Image,
   };
   const host = createElement('button', { type: 'button', 'data-host': '' }, 'Comment');
 

@@ -4,7 +4,15 @@ import {
   type MetricProps,
   metricProps,
 } from '@fancyfolio/contracts/blocks';
-import { code, containerDirective, divider, leafDirective, list, quote } from '@fancyfolio/editor';
+import {
+  code,
+  containerDirective,
+  divider,
+  image,
+  leafDirective,
+  list,
+  quote,
+} from '@fancyfolio/editor';
 import type { Component } from '@fancyfolio/editor/types';
 
 export const metric: Component<'metric', MetricProps, 'value' | 'label'> = {
@@ -46,4 +54,14 @@ export const callout: Component<'callout', CalloutProps, never, 'body'> = {
   },
 };
 
-export const components = [list, quote, code, divider, metric, callout] as const;
+const sample = /^\/playground\/[\w-]+\.webp$/;
+
+export const components = [
+  list,
+  quote,
+  code,
+  divider,
+  metric,
+  callout,
+  image({ safeSrc: (src) => sample.test(src) }),
+] as const;

@@ -12,15 +12,28 @@ import { Metric } from '../../../components/blocks/metric';
 const Editor = dynamic(
   () =>
     Promise.all([import('@fancyfolio/editor/react'), import('./components')]).then(
-      ([{ createReactEditor }, { components }]) =>
+      ([{ Code, createReactEditor, Divider, Quote }, { components }]) =>
         createReactEditor({
           components,
-          views: { callout: Callout, metric: Metric },
+          views: { callout: Callout, metric: Metric, code: Code, quote: Quote, divider: Divider },
           insert: [
             { type: 'paragraph', props: {}, label: 'Text' },
             { type: 'heading', props: { level: 1 }, label: 'Heading 1' },
             { type: 'heading', props: { level: 2 }, label: 'Heading 2' },
             { type: 'heading', props: { level: 3 }, label: 'Heading 3' },
+            {
+              type: 'quote',
+              props: {},
+              label: 'Quote',
+              iconPath: 'M3.5 3.5v9M6.5 5.5h6M6.5 8h6M6.5 10.5h4',
+            },
+            {
+              type: 'code',
+              props: {},
+              label: 'Code',
+              iconPath: 'M5.5 4.5 2 8l3.5 3.5M10.5 4.5 14 8l-3.5 3.5',
+            },
+            { type: 'divider', props: {}, label: 'Divider', iconPath: 'M2.5 8h11' },
             {
               type: 'metric',
               props: {},
@@ -115,7 +128,7 @@ export function Playground({ body }: { readonly body: string }) {
   const joined = useRoom(room, body, onSave);
   return (
     <>
-      <div className="pl-16 md:pl-2 [&_h1]:mb-6 [&_h1]:text-4xl [&_h1]:font-semibold [&_h2]:mt-5 [&_h2]:mb-3 [&_h2]:text-2xl [&_h2]:font-semibold [&_p]:mb-3 [&_pre]:mb-3 [&_pre]:font-mono [&_figure]:mt-3 [&_figure_p]:mt-3 [&_aside]:mt-0 [&_aside]:pt-4">
+      <div className="pl-16 md:pl-2 [&_h1]:mb-6 [&_h1]:text-4xl [&_h1]:font-semibold [&_h2]:mt-5 [&_h2]:mb-3 [&_h2]:text-2xl [&_h2]:font-semibold [&_p]:mb-3 [&_pre]:mb-3 [&_pre]:font-mono [&_blockquote]:my-3 [&_blockquote]:border-l-4 [&_blockquote]:border-neutral-300 [&_blockquote]:pl-4 [&_hr]:my-6 [&_figure]:mt-3 [&_figure_p]:mt-3 [&_aside]:mt-0 [&_aside]:pt-4">
         {room === null && (
           <Editor
             markdown={body}

@@ -27,6 +27,23 @@ async function glide(page: Page, from: Point, to: Point) {
   }
 }
 
+const restingMs = 50;
+
+async function pauses(page: Page) {
+  const times = await page.evaluateHandle(() => {
+    const times: number[] = [];
+    const log = () => times.push(performance.now());
+    document.addEventListener('pointermove', log, { capture: true });
+    return times;
+  });
+  return () =>
+    times.evaluate((times) => {
+      const gaps = times.slice(1).map((time, index) => time - (times[index] ?? time));
+      times.splice(0);
+      return Math.max(0, ...gaps);
+    });
+}
+
 async function open(page: Page) {
   await page.goto('/playground');
   await expect(fields(page)).toHaveCount(9);
@@ -196,24 +213,31 @@ for (const width of [1280, 390]) {
     }) => {
       await open(page);
       const read = await sampler(page, chrome);
+      const longestPause = await pauses(page);
       for (const [view, name, reach, corner, aim] of [
         ['aside', 'Callout options, 7 of 8', 1, 1, '[data-ff-handle]'],
         ['aside', 'Callout options, 7 of 8', 1, 0, '[data-ff-grip]'],
         ['figure', 'Metric options, 6 of 8', 1, 1, '[data-ff-handle]'],
         ['aside', 'Text options, 1 of 1 in Callout', 0.2, 1, '[data-ff-grip]'],
       ] as const) {
-        const card = await boxOf(page.locator(`[data-ff-editor] ${view}`));
-        const from = { x: card.x + 4 + (card.width - 8) * corner, y: card.y + card.height - 2 };
-        await page.mouse.move(2, 2);
-        await page.mouse.move(from.x, from.y);
-        await frame(page);
-        const start = await translate(page);
-        await read();
-        const button = await boxOf(page.locator(aim));
-        const to = { x: button.x + button.width / 2, y: button.y + button.height / 2 };
-        const end = { x: from.x + (to.x - from.x) * reach, y: from.y + (to.y - from.y) * reach };
-        const steps = Math.ceil(Math.hypot(end.x - from.x, end.y - from.y) / 10);
-        await page.mouse.move(end.x, end.y, { steps });
+        let start = '';
+        for (let tries = 1; ; tries += 1) {
+          const card = await boxOf(page.locator(`[data-ff-editor] ${view}`));
+          const from = { x: card.x + 4 + (card.width - 8) * corner, y: card.y + card.height - 2 };
+          await page.mouse.move(2, 2);
+          await page.mouse.move(from.x, from.y);
+          await frame(page);
+          start = await translate(page);
+          await read();
+          const button = await boxOf(page.locator(aim));
+          const to = { x: button.x + button.width / 2, y: button.y + button.height / 2 };
+          const end = { x: from.x + (to.x - from.x) * reach, y: from.y + (to.y - from.y) * reach };
+          const steps = Math.ceil(Math.hypot(end.x - from.x, end.y - from.y) / 10);
+          await longestPause();
+          await page.mouse.move(end.x, end.y, { steps });
+          if ((await longestPause()) < restingMs) break;
+          expect(tries, 'the harness paused every glide long enough to rest').toBeLessThan(3);
+        }
         await expect(handle(page)).toHaveAccessibleName(name);
         const samples = await read();
         if (reach < 1) {

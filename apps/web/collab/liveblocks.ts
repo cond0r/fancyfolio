@@ -3,6 +3,7 @@ import { createEditor } from '@fancyfolio/editor';
 import type {
   Block,
   BlockId,
+  CodecOptions,
   Doc,
   Editor,
   EditorOptions,
@@ -634,10 +635,14 @@ export function liveblocksAdapter(room: Room): Collab {
   };
 }
 
-type JoinOptions = Omit<EditorOptions, 'collab' | 'version' | 'onSave'> & {
-  readonly seed: (request: { readonly room: string; readonly seed: RoomSeed }) => Promise<Response>;
-  readonly onSave?: OnSave;
-};
+type JoinOptions = Omit<EditorOptions, 'collab' | 'version' | 'onSave'> &
+  CodecOptions & {
+    readonly seed: (request: {
+      readonly room: string;
+      readonly seed: RoomSeed;
+    }) => Promise<Response>;
+    readonly onSave?: OnSave;
+  };
 
 function bounded<T>(work: Promise<T>, what: string): Promise<T> {
   const signal = AbortSignal.timeout(ROOM_TIMEOUT_MS);

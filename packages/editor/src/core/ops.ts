@@ -260,7 +260,7 @@ function hasSlots(component: Registered): boolean {
 
 function fitsSlot(op: Op, component: Registered) {
   if (hasSlots(component)) refuse(op, 'a slot child has no slots');
-  if (component.markdown === undefined) refuse(op, 'raw source stays at the top level');
+  if (isRaw(component.name)) refuse(op, 'raw source stays at the top level');
 }
 
 function slotsFor(

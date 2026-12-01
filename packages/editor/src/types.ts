@@ -50,7 +50,6 @@ export type {
   Block,
   BlockId,
   BlockKind,
-  Codec,
   CollabAdapter,
   Color,
   Component,
@@ -81,7 +80,7 @@ export type {
   TypedBlock,
   Version,
 } from './core/types.ts';
-export type { AnyCodecs, CodecOptions, Codecs } from './markdown/types.ts';
+export type { AnyCodecs, Codec, CodecOptions, Codecs } from './markdown/types.ts';
 export type {
   BlockChrome,
   EditorProps,

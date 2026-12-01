@@ -5,7 +5,7 @@ import type { Editor, EditorProps } from '@fancyfolio/editor/types';
 import { createElement, Fragment } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { components } from '../app/(app)/playground/components.ts';
+import { codecs, components } from '../app/(app)/playground/components.ts';
 import { body } from '../app/(app)/playground/fixture.ts';
 import { Callout } from '../components/blocks/callout.tsx';
 import { Metric } from '../components/blocks/metric.tsx';
@@ -31,7 +31,7 @@ describe('the playground editor', () => {
     ],
     ['only the host button when the host leaves the chrome out', () => host, 0],
   ])('renders %s for the whole document', (_name, renderBlockChrome, handles) => {
-    const Editor = createReactEditor({ components, views });
+    const Editor = createReactEditor({ components, views, codecs });
     const markup = renderToStaticMarkup(
       createElement(Editor, { markdown: body, renderBlockChrome }),
     );
@@ -40,7 +40,7 @@ describe('the playground editor', () => {
   });
 
   it('exposes every field as a textbox named by its component label', () => {
-    const Editor = createReactEditor({ components, views });
+    const Editor = createReactEditor({ components, views, codecs });
     const markup = renderToStaticMarkup(
       createElement(Editor, { markdown: body, safeHref: isLinkUrl }),
     );
@@ -62,6 +62,7 @@ describe('the playground editor', () => {
   it('renders a host paragraph view in place of the built-in one', () => {
     const Editor = createReactEditor({
       components,
+      codecs,
       views: {
         ...views,
         paragraph: ({ fields }) => createElement('p', { className: 'lead' }, fields.text),
@@ -84,6 +85,7 @@ describe('the playground fixture', () => {
       now: () => 0,
       newId: () => `b${count++}`,
       components,
+      codecs,
       safeHref: isLinkUrl,
     });
   }

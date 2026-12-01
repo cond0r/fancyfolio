@@ -1,17 +1,9 @@
 import type { List, ListItem, Paragraph } from 'mdast';
 import { deepest, propsOf, settled } from '../core/list.ts';
-import type {
-  Block,
-  Codec,
-  HeadingProps,
-  ImageProps,
-  Item,
-  ListProps,
-  NoProps,
-  RunCodec,
-} from '../core/types.ts';
+import type { Block, HeadingProps, ImageProps, ListProps, NoProps } from '../core/types.ts';
 import { stringifyMarkdown } from '../dialect.ts';
 import { escapedInline, inlineOf, phrasing } from './mdast.ts';
+import type { Codec, Item, RunCodec } from './types.ts';
 
 const paragraph: Codec<NoProps, 'text'> = {
   match: 'paragraph',

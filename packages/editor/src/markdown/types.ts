@@ -1,13 +1,54 @@
+import type { BlockContent, DefinitionContent, RootContent } from 'mdast';
 import type {
   AnyComponent,
-  Codec,
+  Block,
   FieldOf,
+  Mark,
   PropsOf,
   Registered,
   Registry,
-  RunCodec,
   SlotOf,
+  TypedBlock,
 } from '../core/types.ts';
+
+export type SlotNodes<Slot extends string> = {
+  readonly [S in Slot]: readonly (BlockContent | DefinitionContent)[];
+};
+
+export type Codec<Props, Field extends string, Slot extends string = never> = {
+  readonly match:
+    | 'paragraph'
+    | 'heading'
+    | 'code'
+    | 'blockquote'
+    | 'thematicBreak'
+    | 'image'
+    | `leafDirective:${string}`
+    | `containerDirective:${string}`;
+  read(node: RootContent):
+    | {
+        readonly props: Props;
+        readonly fields: { readonly [F in Field]: string };
+        readonly marks?: { readonly [F in Field]?: readonly Mark[] };
+        readonly slots?: SlotNodes<Slot>;
+      }
+    | undefined;
+  write(block: TypedBlock<Props, Field, Slot>, slots: SlotNodes<Slot>): RootContent;
+  escaped?(block: TypedBlock<Props, Field, Slot>): string;
+};
+
+export type Item<Props, Field extends string> = {
+  readonly props: Props;
+  readonly fields: { readonly [F in Field]: string };
+  readonly marks?: { readonly [F in Field]?: readonly Mark[] };
+};
+
+export type RunCodec<Props, Field extends string> = {
+  readonly match: 'list';
+  read(node: RootContent): readonly Item<Props, Field>[] | undefined;
+  runs(blocks: readonly Block[]): readonly (readonly Block[])[];
+  write(run: readonly Block[], escaped: boolean): string;
+};
 
 export type AnyCodec = Codec<unknown, string, string> | RunCodec<unknown, string>;
 

@@ -12,9 +12,10 @@ import { Metric } from '../../../components/blocks/metric';
 const Editor = dynamic(
   () =>
     Promise.all([import('@fancyfolio/editor/react'), import('./components')]).then(
-      ([{ Code, createReactEditor, Divider, Image, ListItem, Quote }, { components }]) =>
+      ([{ Code, createReactEditor, Divider, Image, ListItem, Quote }, { codecs, components }]) =>
         createReactEditor({
           components,
+          codecs,
           views: {
             callout: Callout,
             metric: Metric,
@@ -105,7 +106,7 @@ function useRoom(id: string | null | undefined, body: string, onSave: OnSave) {
       import('../../../collab/liveblocks'),
       import('./components'),
     ])
-      .then(([{ createClient }, { connectRoom }, { components }]) => {
+      .then(([{ createClient }, { connectRoom }, { codecs, components }]) => {
         if (left) return undefined;
         const baseUrl = process.env.NEXT_PUBLIC_LIVEBLOCKS_BASE_URL;
         const client = createClient({
@@ -118,6 +119,7 @@ function useRoom(id: string | null | undefined, body: string, onSave: OnSave) {
           now: Date.now,
           newId: () => crypto.randomUUID(),
           components,
+          codecs,
           safeHref: isLinkUrl,
           seed,
           onSave,

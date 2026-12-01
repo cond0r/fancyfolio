@@ -141,7 +141,7 @@ export function createReactEditor({
 }: {
   readonly components: readonly AnyComponent[];
   readonly views: AnyViews;
-  readonly codecs?: AnyCodecs;
+  readonly codecs: AnyCodecs;
   readonly insert?: readonly Insertion[];
 }): ComponentType<EditorProps> {
   const all: ViewMap = new Map(Object.entries({ ...builtins, ...views }));

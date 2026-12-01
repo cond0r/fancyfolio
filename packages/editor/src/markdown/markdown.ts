@@ -28,7 +28,10 @@ import type {
   Written,
 } from '../core/types.ts';
 import { parseMarkdown, stringifyMarkdown } from '../dialect.ts';
+import { codecs } from './codecs.ts';
 import type { AnyCodec, AnyCodecs, Coded } from './types.ts';
+
+export { codecs } from './codecs.ts';
 
 const sourced = new WeakMap<Source, Sourced>();
 const rawShapes = new WeakMap<
@@ -249,11 +252,12 @@ function uniqueIds(newId: () => BlockId): () => BlockId {
 }
 
 function coded(registry: Registry, given: AnyCodecs): Coded {
+  const all: AnyCodecs = { ...codecs, ...given };
   const byType = new Map<string, AnyCodec>();
   const matches = new Map<string, { component: Registered; codec: AnyCodec }>();
   for (const component of registry.components.values()) {
     if (isRaw(component.name)) continue;
-    const codec = Object.hasOwn(given, component.name) ? given[component.name] : component.markdown;
+    const codec = Object.hasOwn(all, component.name) ? all[component.name] : component.markdown;
     if (codec === undefined) throw new RangeError(`component ${component.name} has no codec`);
     if (matches.has(codec.match)) {
       throw new RangeError(`markdown ${codec.match} is read by two components`);

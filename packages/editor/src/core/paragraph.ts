@@ -1,4 +1,3 @@
-import { escapedInline, inlineOf, phrasing } from '../markdown/mdast.ts';
 import { noProps } from './model.ts';
 import { placeOf } from './tree.ts';
 import type { BlockId, Component, Context, NoProps, Op, Selection } from './types.ts';
@@ -36,22 +35,6 @@ export const paragraph: Component<'paragraph', NoProps, 'text'> = {
   fields: ['text'],
   labels: { text: 'Paragraph' },
   marks: ['text'],
-  markdown: {
-    match: 'paragraph',
-    read(node) {
-      if (node.type !== 'paragraph') return undefined;
-      const inline = inlineOf(node);
-      return inline && { props: {}, fields: { text: inline.text }, marks: { text: inline.marks } };
-    },
-    write: (block) => ({
-      type: 'paragraph',
-      children: phrasing(block.fields.text, block.marks?.text ?? []),
-    }),
-    escaped: (block) =>
-      escapedInline(block.fields.text, block.marks?.text ?? [], (lines, index) =>
-        lines[index] === '' || lines[index - 1] === '' ? '&#10;' : '\n',
-      ),
-  },
   commands: {
     insertText(context, { text }) {
       const at = typedAt(context);

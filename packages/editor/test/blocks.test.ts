@@ -7,7 +7,7 @@ import { createEditor } from '../src/core/store.ts';
 import type { Block, Doc, Editor, Selection, TextSelection } from '../src/core/types.ts';
 import { load, save } from '../src/markdown/markdown.ts';
 import { join, room } from './collab.ts';
-import { callout, counter } from './generate.ts';
+import { callout, counter, hostCodecs } from './generate.ts';
 
 const components = [code, quote, divider, callout];
 const registry = registryOf(components);
@@ -21,13 +21,13 @@ function shape(doc: Doc) {
 }
 
 function saved(doc: Doc): string {
-  const result = save(doc, registry);
+  const result = save(doc, registry, hostCodecs);
   if (!result.ok) throw new Error(`save refused: ${JSON.stringify(result)}`);
   return result.markdown;
 }
 
 function editorAt(markdown: string): Editor {
-  return createEditor(markdown, { now: () => 0, newId: counter(), components });
+  return createEditor(markdown, { now: () => 0, newId: counter(), components, codecs: hostCodecs });
 }
 
 const caret = (blockId: string, offset: number, field = 'text'): TextSelection => ({
@@ -59,12 +59,12 @@ describe('code, quote and divider in markdown', () => {
   ])(
     'loads %s as blocks, saves it unchanged and rewritten reloads equal',
     (_, body, blocks, rewritten = body) => {
-      const doc = load(body, counter(), registry);
+      const doc = load(body, counter(), registry, hostCodecs);
       expect(shape(doc)).toEqual(blocks);
       expect(saved(doc)).toBe(body);
       const canonical = saved({ ...doc, sources: new Map() });
       expect(canonical).toBe(rewritten);
-      expect(shape(load(canonical, counter(), registry))).toEqual(blocks);
+      expect(shape(load(canonical, counter(), registry, hostCodecs))).toEqual(blocks);
     },
   );
 
@@ -75,7 +75,7 @@ describe('code, quote and divider in markdown', () => {
     ['a quote in a callout', ':::callout{tone="info"}\n> x\n:::\n'],
     ['a callout in a quote', '> :::callout{tone="info"}\n> x\n> :::\n'],
   ])('loads %s as raw source and saves it verbatim', (_, body) => {
-    const doc = load(body, counter(), registry);
+    const doc = load(body, counter(), registry, hostCodecs);
     expect(shape(doc)).toEqual([{ type: 'raw', props: {}, fields: { text: body.slice(0, -1) } }]);
     expect(saved(doc)).toBe(body);
   });
@@ -94,7 +94,13 @@ describe('the code language', () => {
     const shared = room('```ts\nx\n```\n', components);
     const peers = [0, 1, 2].map((client) => {
       const { adapter, deliver } = join(shared);
-      const options = { now: () => 0, newId: counter(`p${client}-`), components, collab: adapter };
+      const options = {
+        now: () => 0,
+        newId: counter(`p${client}-`),
+        components,
+        codecs: hostCodecs,
+        collab: adapter,
+      };
       return { adapter, deliver, editor: createEditor(shared.replica().doc, options) };
     });
     peers[2]?.adapter.send([

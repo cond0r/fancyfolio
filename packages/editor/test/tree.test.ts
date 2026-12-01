@@ -2,13 +2,27 @@ import { describe, expect, it, vi } from 'vitest';
 import { createEditor } from '../src/core/store.ts';
 import { childrenOf, depthOf, pathOf, placeOf } from '../src/core/tree.ts';
 import type { AnyComponent, Doc, DocView, Op, Parent } from '../src/core/types.ts';
-import { callout, counter, kinds, metric, randomOp, seeded, seeds } from './generate.ts';
+import type { AnyCodecs } from '../src/markdown/types.ts';
+import {
+  callout,
+  counter,
+  hostCodecs,
+  kinds,
+  metric,
+  randomOp,
+  seeded,
+  seeds,
+} from './generate.ts';
 
 const page =
   'Before.\n\n:::callout{tone="info"}\nFirst\n\nSecond\n:::\n\n:::callout{tone="warn"}\nThird\n:::\n\nAfter.\n';
 
-function editorAt(markdown: string, components: readonly AnyComponent[] = [callout]) {
-  return createEditor(markdown, { now: () => 0, newId: counter(), components });
+function editorAt(
+  markdown: string,
+  components: readonly AnyComponent[] = [callout],
+  codecs: AnyCodecs = hostCodecs,
+) {
+  return createEditor(markdown, { now: () => 0, newId: counter(), components, codecs });
 }
 
 function scanned(view: DocView): Map<string, Parent> {
@@ -37,10 +51,10 @@ describe('the parent index', () => {
       expect(links((id) => view.parentOf(id))).toEqual(links((id) => expected.get(id)));
       return [];
     };
-    const markdown = { ...metric.markdown, match: 'leafDirective:probe' } as const;
+    const probed = { ...hostCodecs.metric, match: 'leafDirective:probe' } as const;
     const transform = vi.fn((_op: Op, after: DocView) => matches(after));
-    const probe: AnyComponent = { ...metric, name: 'probe', markdown, transform };
-    const editor = editorAt(page, [callout, metric, probe]);
+    const probe: AnyComponent = { ...metric, name: 'probe', transform };
+    const editor = editorAt(page, [callout, metric, probe], { ...hostCodecs, probe: probed });
     const treeOp = (doc: Doc): Op => {
       const boxes = doc.ids.filter((id) => doc.blocks.get(id)?.slots !== undefined);
       const parent = random.pick<Parent>([

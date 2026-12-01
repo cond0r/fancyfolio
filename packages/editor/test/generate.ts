@@ -12,6 +12,7 @@ import type {
   Span,
 } from '../src/core/types.ts';
 import { containerDirective, leafDirective } from '../src/markdown/directive.ts';
+import type { Codecs } from '../src/markdown/types.ts';
 
 export type Random = { int(below: number): number; pick<T>(items: readonly T[]): T };
 
@@ -53,13 +54,6 @@ export const callout: Component<'callout', { readonly tone: string }, never, 'bo
   fields: [],
   labels: {},
   slots: ['body'],
-  markdown: containerDirective({
-    name: 'callout',
-    props: toneProps,
-    keys: ['tone'],
-    attributes: [],
-    slot: 'body',
-  }),
 };
 
 export const metric: Component<'metric', NoProps, 'value'> = {
@@ -67,7 +61,6 @@ export const metric: Component<'metric', NoProps, 'value'> = {
   props: noProps,
   fields: ['value'],
   labels: { value: 'Value' },
-  markdown: leafDirective({ name: 'metric', props: noProps, keys: [], attributes: ['value'] }),
 };
 
 export const marked: Component<'marked', NoProps, 'text'> = {
@@ -76,8 +69,19 @@ export const marked: Component<'marked', NoProps, 'text'> = {
   fields: ['text'],
   labels: { text: 'Text' },
   marks: ['text'],
-  markdown: leafDirective({ name: 'marked', props: noProps, keys: [], attributes: ['text'] }),
 };
+
+export const hostCodecs = {
+  callout: containerDirective({
+    name: 'callout',
+    props: toneProps,
+    keys: ['tone'],
+    attributes: [],
+    slot: 'body',
+  }),
+  metric: leafDirective({ name: 'metric', props: noProps, keys: [], attributes: ['value'] }),
+  marked: leafDirective({ name: 'marked', props: noProps, keys: [], attributes: ['text'] }),
+} satisfies Codecs<readonly [typeof callout, typeof metric, typeof marked]>;
 
 export const safeHref = (href: string) => href.startsWith('https://');
 

@@ -10,7 +10,17 @@ import type {
   Op,
   RemoteOp,
 } from '../src/core/types.ts';
-import { callout, counter, kinds, marked, randomOp, safeHref, seeded, seeds } from './generate.ts';
+import {
+  callout,
+  counter,
+  hostCodecs,
+  kinds,
+  marked,
+  randomOp,
+  safeHref,
+  seeded,
+  seeds,
+} from './generate.ts';
 
 export type Peer = { readonly editor: Editor; deliver(count: number): Promise<void> };
 
@@ -30,7 +40,7 @@ const exclaimed: AnyComponent = {
   transform: (op) => (op.kind === 'insertText' && op.text === '?' ? [{ ...op, text: '!' }] : []),
 };
 export const components = [exclaimed, marked];
-export { safeHref };
+export { hostCodecs as codecs, safeHref };
 export const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
 
 const typing = { kind: 'insertText', field: 'text' } as const;
@@ -47,7 +57,13 @@ export const replaced = (text: string) => page.replace('Before.', text);
 export const blank = { type: 'callout', props: { tone: 'info' } };
 
 const docFrom = (markdown: string) =>
-  createEditor(markdown, { now: () => 0, newId: counter(), components, safeHref }).doc();
+  createEditor(markdown, {
+    now: () => 0,
+    newId: counter(),
+    components,
+    codecs: hostCodecs,
+    safeHref,
+  }).doc();
 
 export function convergence(open: Open, runs = seeds.length) {
   async function peers(count: number, source: string | Doc = page) {

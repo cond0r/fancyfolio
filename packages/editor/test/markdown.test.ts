@@ -819,7 +819,21 @@ describe('directive blocks', () => {
     fields: ['title'],
     labels: { title: 'Title' },
     slots: ['body'],
-    markdown: containerDirective({
+  };
+  const metric: Component<'metric', NoProps, 'value' | 'label'> = {
+    name: 'metric',
+    props: noProps,
+    fields: ['value', 'label'],
+    labels: { value: 'Value', label: 'Label' },
+  };
+  const stat: Component<'stat', NoProps, 'text'> = {
+    name: 'stat',
+    props: noProps,
+    fields: ['text'],
+    labels: { text: 'Stat' },
+  };
+  const codecs = {
+    callout: containerDirective({
       name: 'callout',
       props: toneProps,
       keys: ['tone'],
@@ -827,25 +841,13 @@ describe('directive blocks', () => {
       label: 'title',
       slot: 'body',
     }),
-  };
-  const metric: Component<'metric', NoProps, 'value' | 'label'> = {
-    name: 'metric',
-    props: noProps,
-    fields: ['value', 'label'],
-    labels: { value: 'Value', label: 'Label' },
-    markdown: leafDirective({
+    metric: leafDirective({
       name: 'metric',
       props: noProps,
       keys: [],
       attributes: ['value', 'label'],
     }),
-  };
-  const stat: Component<'stat', NoProps, 'text'> = {
-    name: 'stat',
-    props: noProps,
-    fields: ['text'],
-    labels: { text: 'Stat' },
-    markdown: leafDirective({
+    stat: leafDirective({
       name: 'stat',
       props: noProps,
       keys: [],
@@ -854,9 +856,9 @@ describe('directive blocks', () => {
     }),
   };
   const registry = registryOf([callout, metric, stat]);
-  const loadedWith = (markdown: string) => load(markdown, newId, registry);
+  const loadedWith = (markdown: string) => load(markdown, newId, registry, codecs);
   function savedWith(doc: Doc): string {
-    const result = save(doc, registry);
+    const result = save(doc, registry, codecs);
     if (!result.ok) throw new Error(`save refused: ${JSON.stringify(result)}`);
     return result.markdown;
   }
@@ -980,7 +982,9 @@ describe('metric fields hold marked markdown in their attributes', () => {
     fields: ['value', 'label'],
     labels: { value: 'Value', label: 'Label' },
     marks: ['value', 'label'],
-    markdown: leafDirective({
+  };
+  const codecs = {
+    metric: leafDirective({
       name: 'metric',
       props: noProps,
       keys: [],
@@ -1012,12 +1016,15 @@ describe('metric fields hold marked markdown in their attributes', () => {
     );
 
   function savedAndReloaded(doc: Doc): string {
-    const result = save(doc, registry);
+    const result = save(doc, registry, codecs);
     expect(result.ok, JSON.stringify(result)).toBe(true);
     const markdown = result.ok ? result.markdown : '';
-    const reloaded = load(markdown, newId, registry);
+    const reloaded = load(markdown, newId, registry, codecs);
     expect(shape(snapshot(reloaded))).toEqual(shape(snapshot(doc)));
-    expect(save({ ...reloaded, sources: new Map() }, registry)).toEqual({ ok: true, markdown });
+    expect(save({ ...reloaded, sources: new Map() }, registry, codecs)).toEqual({
+      ok: true,
+      markdown,
+    });
     return markdown;
   }
 
@@ -1100,10 +1107,10 @@ describe('metric fields hold marked markdown in their attributes', () => {
     'loads a metric with %s, saves it verbatim and edited in the new form',
     (attributes, value, marks, edited) => {
       const body = `::metric{${attributes}}\n`;
-      const doc = load(body, newId, registry);
+      const doc = load(body, newId, registry, codecs);
       const fields = doc.blocks.get(doc.ids[0] ?? '')?.fields;
       expect(shape(snapshot(doc))).toEqual(shape([block(value, fields?.label ?? '', marks)]));
-      expect(save(doc, registry)).toEqual({ ok: true, markdown: body });
+      expect(save(doc, registry, codecs)).toEqual({ ok: true, markdown: body });
       const op: Op = {
         kind: 'insertText',
         blockId: doc.ids[0] ?? '',
@@ -1126,16 +1133,16 @@ describe('metric fields hold marked markdown in their attributes', () => {
     'value="1" tone="up"',
   ])('loads a metric with %s as raw source saved verbatim', (attributes) => {
     const body = `::metric{${attributes}}\n`;
-    const doc = load(body, newId, registry);
+    const doc = load(body, newId, registry, codecs);
     expect(shape(snapshot(doc))).toEqual([raw(body.trimEnd())]);
-    expect(save(doc, registry)).toEqual({ ok: true, markdown: body });
+    expect(save(doc, registry, codecs)).toEqual({ ok: true, markdown: body });
   });
 
   it('ends every nested attribute parse of 60 metrics holding fences in the guard outcome', () => {
     const fences = (count: number) => ':::a\n'.repeat(count);
     const encoded = (text: string) => text.replaceAll('\n', '&#10;');
     const line = `::metric{value="${encoded(fences(10))}x" label="${encoded(fences(11))}"}\n`;
-    const doc = load(line.repeat(60), newId, registry);
+    const doc = load(line.repeat(60), newId, registry, codecs);
     expect(shape(snapshot(doc))).toEqual(
       shape(Array.from({ length: 60 }, () => block(`${fences(10)}x`, fences(11)))),
     );

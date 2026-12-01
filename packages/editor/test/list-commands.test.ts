@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { list } from '../src/core/list.ts';
 import { createEditor } from '../src/core/store.ts';
 import type { Editor } from '../src/core/types.ts';
-import { callout, counter } from './generate.ts';
+import { callout, counter, hostCodecs } from './generate.ts';
 
 type Step = 'insertBreak' | 'deleteBackward' | 'indent' | 'outdent' | { readonly typed: string };
 
@@ -11,6 +11,7 @@ function editorAt(markdown: string, index: number, offset: number, to = offset):
     now: () => 0,
     newId: counter('n'),
     components: [list, callout],
+    codecs: hostCodecs,
   });
   const all = [...editor.doc().blocks.keys()];
   const blockId = all[index] ?? '';

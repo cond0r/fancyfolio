@@ -300,11 +300,6 @@ describe('refused ops leave nothing half applied', () => {
       props,
       fields: ['text'],
       labels: { text: 'Text' },
-      markdown: {
-        match: 'leafDirective:failing',
-        read: () => undefined,
-        write: () => ({ type: 'paragraph', children: [] }),
-      },
     };
     const block = { id: 'f', type: 'failing', props: {}, fields: { text: '' } };
     const doc = docOf([...blocks(start), block]);
@@ -471,7 +466,6 @@ const plain: AnyComponent = {
   ...marked,
   name: 'plain',
   marks: [],
-  markdown: { ...marked.markdown, match: 'leafDirective:plain' },
 };
 const linking: Registry = { ...registryOf([marked, plain]), safeHref };
 

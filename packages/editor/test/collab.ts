@@ -13,7 +13,8 @@ import type {
   Span,
 } from '../src/core/types.ts';
 import { load, save } from '../src/markdown/markdown.ts';
-import { counter } from './generate.ts';
+import type { AnyCodecs } from '../src/markdown/types.ts';
+import { counter, hostCodecs } from './generate.ts';
 
 type Entry = { readonly client: number; readonly op: RemoteOp; readonly at: string };
 type Message = { readonly client: number; readonly entries: readonly Entry[] };
@@ -165,8 +166,8 @@ function absorb(replica: Replica, { op, at }: Entry): RemoteOp[] {
   return out;
 }
 
-function replicaOf(source: string | Doc, registry: Registry): Replica {
-  const loaded = typeof source === 'string' ? load(source, counter(), registry) : source;
+function replicaOf(source: string | Doc, registry: Registry, codecs: AnyCodecs): Replica {
+  const loaded = typeof source === 'string' ? load(source, counter(), registry, codecs) : source;
   const doc = { ...loaded, sources: new Map() };
   const slots = [...doc.blocks.values()].flatMap((block) => Object.values(block.slots ?? {}));
   const ranked = [doc.ids, ...slots].flatMap((ids) =>
@@ -179,21 +180,22 @@ export function room(
   source: string | Doc,
   components: readonly AnyComponent[],
   safeHref?: SafeHref,
+  codecs: AnyCodecs = hostCodecs,
 ) {
   const registry = { ...registryOf(components), safeHref };
-  const replica = replicaOf(source, registry);
+  const replica = replicaOf(source, registry, codecs);
   const log: Entry[] = [];
   const inboxes: Message[][] = [];
   return {
     inboxes,
-    replica: () => replicaOf(source, registry),
+    replica: () => replicaOf(source, registry, codecs),
     receive(client: number, seen: number, entries: readonly Entry[]) {
       const [mapped] = cross(entries, log.slice(seen), registry);
       log.push(...mapped);
       for (const entry of mapped) absorb(replica, entry);
       for (const inbox of inboxes) inbox.push({ client, entries: mapped });
     },
-    markdown: () => save(replica.doc, registry),
+    markdown: () => save(replica.doc, registry, codecs),
     doc: () => replica.doc,
   };
 }

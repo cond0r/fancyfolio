@@ -113,7 +113,7 @@ export type Component<
   readonly labels: { readonly [F in Field]: string };
   readonly marks?: readonly Field[];
   readonly slots?: readonly Slot[];
-  readonly markdown: Markdown;
+  readonly markdown?: Markdown;
   readonly accepts?: { readonly [F in Field]?: (text: string) => boolean };
   readonly commands?: Handlers;
   readonly transform?: (op: Op, after: DocView) => readonly Op[];

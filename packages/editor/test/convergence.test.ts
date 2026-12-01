@@ -5,6 +5,7 @@ import { join, room } from './collab.ts';
 import {
   at,
   blank,
+  codecs,
   components,
   convergence,
   errors,
@@ -22,7 +23,7 @@ function peers(count: number, source: string | Doc = page) {
   const all = Array.from({ length: count }, (_, client) => {
     const { adapter: collab, deliver, sent } = join(shared);
     const newId = counter(`p${client}-`);
-    const options = { now: () => 0, newId, components, collab, safeHref };
+    const options = { now: () => 0, newId, components, codecs, collab, safeHref };
     const editor = createEditor(shared.replica().doc, options);
     return { editor, deliver, sent };
   });
@@ -53,7 +54,13 @@ convergence(async (count, source) => {
       for (let moved = 1; moved > 0; ) moved = deliveries.reduce((sum, each) => sum + each(), 0);
     },
     joiner: async () =>
-      createEditor(shared.doc(), { now: () => 0, newId: counter('j-'), components, safeHref }),
+      createEditor(shared.doc(), {
+        now: () => 0,
+        newId: counter('j-'),
+        components,
+        codecs,
+        safeHref,
+      }),
     raw: async () => {
       const { adapter, deliver } = join(shared);
       deliveries.push(deliver);
@@ -199,7 +206,13 @@ describe('remote ops', () => {
       undo: () => false,
       redo: () => false,
     };
-    const editor = createEditor(page, { now: () => 0, newId: counter(), components, collab });
+    const editor = createEditor(page, {
+      now: () => 0,
+      newId: counter(),
+      components,
+      codecs,
+      collab,
+    });
     const last = editor.blocks.get('b4');
     const untouched = last && editor.store.get(last);
     const unmarked = { blockId: 'b4', field: 'text', mark: 'bold', spans: [] } as const;

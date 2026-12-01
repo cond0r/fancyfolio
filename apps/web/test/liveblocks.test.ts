@@ -1,6 +1,6 @@
 import type { RoomSeed } from '@fancyfolio/contracts';
 import { createEditor } from '@fancyfolio/editor';
-import { components, convergence, errors, safeHref } from '@fancyfolio/editor/testing';
+import { codecs, components, convergence, errors, safeHref } from '@fancyfolio/editor/testing';
 import type { Doc, OnSave, Presence } from '@fancyfolio/editor/types';
 import { createClient, LiveMap, LiveObject, LiveText, type Room } from '@liveblocks/client';
 import { afterAll, beforeAll, expect, it, onTestFinished, vi } from 'vitest';
@@ -64,6 +64,7 @@ const options = (prefix: string, onSave?: OnSave) => ({
   now: () => 0,
   newId: counter(prefix),
   components,
+  codecs,
   safeHref,
   seed,
   onSave,
@@ -73,7 +74,7 @@ const join = (id: string, prefix: string, markdown = '', onSave?: OnSave) =>
   joinRoom(enter(id), markdown, 'v1', options(prefix, onSave));
 
 const pageOf = (markdown: string) =>
-  createEditor(markdown, { now: () => 0, newId: counter('b'), components, safeHref }).doc();
+  createEditor(markdown, { now: () => 0, newId: counter('b'), components, codecs, safeHref }).doc();
 
 async function openRoom(count: number, source: Doc) {
   const id = newRoom();

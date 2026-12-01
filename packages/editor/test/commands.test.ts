@@ -3,12 +3,27 @@ import { hasKeys, schema } from '../src/core/model.ts';
 import { paragraph } from '../src/core/paragraph.ts';
 import { createEditor } from '../src/core/store.ts';
 import type { AnyComponent, Editor, Handlers, Mark, Parent, Selection } from '../src/core/types.ts';
-import { containerDirective } from '../src/markdown/directive.ts';
+import { codecs } from '../src/markdown/codecs.ts';
+import type { AnyCodec, AnyCodecs } from '../src/markdown/types.ts';
 import { join, room } from './collab.ts';
-import { callout, counter, metric, safeHref } from './generate.ts';
+import { callout, counter, hostCodecs, metric, safeHref } from './generate.ts';
 
-function editorAt(markdown: string, components: readonly AnyComponent[] = []): Editor {
-  return createEditor(markdown, { now: () => 0, newId: counter(), components });
+function editorAt(
+  markdown: string,
+  components: readonly AnyComponent[] = [],
+  local: AnyCodecs = {},
+): Editor {
+  const options = { now: () => 0, newId: counter(), components };
+  return createEditor(markdown, { ...options, codecs: { ...hostCodecs, ...local } });
+}
+
+function readers(...names: string[]): AnyCodecs {
+  return Object.fromEntries(
+    names.map((name): [string, AnyCodec] => [
+      name,
+      { ...codecs.paragraph, match: `leafDirective:${name}` },
+    ]),
+  );
 }
 
 function saved(editor: Editor): string {
@@ -35,7 +50,6 @@ function withCommands(name: string, commands: Handlers): AnyComponent {
   return {
     ...paragraph,
     name,
-    markdown: { ...paragraph.markdown, match: `leafDirective:${name}` },
     commands,
   };
 }
@@ -79,7 +93,7 @@ describe('the command chain', () => {
         );
       },
     });
-    const editor = editorAt('ab\n', [outer, inner]);
+    const editor = editorAt('ab\n', [outer, inner], readers('outer', 'inner'));
     select(editor, caret(idAt(editor, 0), 1));
     expect(editor.command('insertBreak', {})).toBe(true);
     expect(calls).toEqual(['outer', 'inner']);
@@ -102,7 +116,7 @@ describe('the command chain', () => {
         return undefined;
       },
     });
-    const editor = editorAt('ab\n', [passing, declining]);
+    const editor = editorAt('ab\n', [passing, declining], readers('passing', 'declining'));
     select(editor, caret(idAt(editor, 0), 1));
     expect(editor.command('insertBreak', {})).toBe(true);
     expect(calls).toEqual(['passing', 'declining']);
@@ -282,7 +296,7 @@ describe('a refused merge', () => {
       fields: ['a', 'b'],
       labels: { a: 'A', b: 'B' },
     };
-    const editor = editorAt(markdown, [pair, callout]);
+    const editor = editorAt(markdown, [pair, callout], readers('pair'));
     const block = { id: 'p', type: 'pair', props: {}, fields: { a: 'x', b: 'yz' } };
     editor.dispatch({ kind: 'insertBlock', block, parent, index: 1 });
     return editor;
@@ -381,13 +395,6 @@ describe('commands inside a slot', () => {
     fields: [],
     labels: {},
     slots: ['body'],
-    markdown: containerDirective({
-      name: 'callout',
-      props: toneProps,
-      keys: ['tone'],
-      attributes: [],
-      slot: 'body',
-    }),
   };
   const page = 'Before.\n\n:::callout{tone="info"}\nFirst\n\nSecond\n:::\n\nAfter.\n';
   const merged = 'Before.\n\n:::callout{tone="info"}\nFirstSecond\n:::\n\nAfter.\n';
@@ -551,7 +558,7 @@ describe('typing and history commands', () => {
         ],
       }),
     });
-    const editor = editorAt('ab\n', [claiming]);
+    const editor = editorAt('ab\n', [claiming], readers('claiming'));
     expect(editor.command('undo', {})).toBe(true);
     expect(saved(editor)).toBe('uab\n');
     expect(editor.undo()).toBe(true);
@@ -703,6 +710,7 @@ describe('block commands', () => {
       now: () => 0,
       newId: counter(),
       components,
+      codecs: hostCodecs,
       collab: adapter,
     });
     for (const editor of [editorAt(source, components), shared]) {

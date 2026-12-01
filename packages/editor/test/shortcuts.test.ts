@@ -5,7 +5,7 @@ import { list } from '../src/core/list.ts';
 import { quote } from '../src/core/quote.ts';
 import { createEditor } from '../src/core/store.ts';
 import type { AnyComponent, Editor } from '../src/core/types.ts';
-import { callout, counter, metric } from './generate.ts';
+import { callout, counter, hostCodecs, metric } from './generate.ts';
 
 const all = [list, quote, code, divider, callout, metric];
 
@@ -14,7 +14,8 @@ function editorAt(
   [index, offset, field = 'text']: readonly [number, number, string?],
   components: readonly AnyComponent[] = all,
 ): Editor {
-  const editor = createEditor(markdown, { now: () => 0, newId: counter('n'), components });
+  const options = { now: () => 0, newId: counter('n'), components, codecs: hostCodecs };
+  const editor = createEditor(markdown, options);
   const blockId = [...editor.doc().blocks.keys()][index] ?? '';
   editor.store.set(editor.selection, { kind: 'text', blockId, field, from: offset, to: offset });
   return editor;

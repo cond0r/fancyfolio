@@ -10,6 +10,7 @@ import { load, save } from '../src/markdown/markdown.ts';
 import {
   callout,
   counter,
+  hostCodecs,
   type Random,
   randomMarks,
   randomText,
@@ -37,12 +38,12 @@ function shapeOf(doc: Doc, ids: readonly BlockId[] = doc.ids): object[] {
 }
 
 function saved(doc: Doc): string {
-  const result = save(doc, registry);
+  const result = save(doc, registry, hostCodecs);
   if (!result.ok) throw new Error(`save refused: ${JSON.stringify(result)}`);
   return result.markdown;
 }
 
-const loaded = (markdown: string) => load(markdown, counter(), registry);
+const loaded = (markdown: string) => load(markdown, counter(), registry, hostCodecs);
 
 describe('lists in markdown', () => {
   it.each<[string, string, readonly object[], string?]>([
@@ -157,6 +158,7 @@ describe('the stored depth', () => {
       now: () => 0,
       newId: counter(),
       components,
+      codecs: hostCodecs,
     });
     const before = editor.doc();
     editor.dispatch(op);
@@ -280,7 +282,7 @@ describe('random runs next to raw lists and indented code', () => {
         expect(back.blocks, where).toEqual(doc.blocks);
         doc = after;
       }
-      const result = save(doc, registry);
+      const result = save(doc, registry, hostCodecs);
       const where = `seed ${seed} round ${round} ${JSON.stringify(body)} ${JSON.stringify(shapeOf(doc))}`;
       expect(result.ok, `${where} ${JSON.stringify(result)}`).toBe(true);
       if (!result.ok) continue;

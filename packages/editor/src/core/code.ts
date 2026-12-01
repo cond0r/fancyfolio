@@ -8,19 +8,6 @@ export const code: Component<'code', NoProps, 'language' | 'text'> = {
   fields: ['language', 'text'],
   labels: { language: 'Code language', text: 'Code' },
   accepts: { language: (text) => /^[A-Za-z0-9_+#.-]{0,32}$/.test(text) },
-  markdown: {
-    match: 'code',
-    read(node) {
-      if (node.type !== 'code' || node.meta || node.data?.dialectFallback) return undefined;
-      return { props: {}, fields: { language: node.lang ?? '', text: node.value } };
-    },
-    write: (block) => ({
-      type: 'code',
-      lang: block.fields.language || null,
-      meta: null,
-      value: block.fields.text,
-    }),
-  },
   commands: {
     insertBreak(context) {
       const { doc, selection } = context;

@@ -6,9 +6,4 @@ export const divider: Component<'divider', NoProps, never> = {
   props: noProps,
   fields: [],
   labels: {},
-  markdown: {
-    match: 'thematicBreak',
-    read: (node) => (node.type === 'thematicBreak' ? { props: {}, fields: {} } : undefined),
-    write: () => ({ type: 'thematicBreak' }),
-  },
 };

@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { heading } from '../src/core/heading.ts';
 import { emptyHistory, record, redo, undo } from '../src/core/history.ts';
 import { hasKeys, noProps, schema } from '../src/core/model.ts';
 import { apply } from '../src/core/ops.ts';
@@ -9,6 +8,7 @@ import { createEditor } from '../src/core/store.ts';
 import type {
   AnyComponent,
   Block,
+  Codec,
   Component,
   Doc,
   Editor,
@@ -16,14 +16,17 @@ import type {
   Selection,
   Stored,
 } from '../src/core/types.ts';
+import { codecs } from '../src/markdown/codecs.ts';
 import { load } from '../src/markdown/markdown.ts';
 import { textNodes } from '../src/markdown/mdast.ts';
+import type { AnyCodec, AnyCodecs } from '../src/markdown/types.ts';
 import { join, room } from './collab.ts';
 import {
   answeringLater,
   callout,
   counter,
   docProblems,
+  hostCodecs,
   kinds,
   marked,
   metric,
@@ -101,7 +104,8 @@ describe('the editor store', () => {
   ])('writes only the atom of %s when its text changes', (_name, id, field) => {
     const page = 'Intro\n\n:::callout{tone="info"}\nInside\n:::\n\n::metric{value="42%"}\n';
     const components = [callout, metric];
-    const editor = createEditor(page, { now: () => 0, newId: counter(), components });
+    const options = { now: () => 0, newId: counter(), components, codecs: hostCodecs };
+    const editor = createEditor(page, options);
     const seen: string[] = [];
     for (const [each, atom] of editor.blocks) editor.store.sub(atom, () => seen.push(each));
     let orders = 0;
@@ -115,8 +119,9 @@ describe('the editor store', () => {
 
   it('starts from a Doc with its block ids', () => {
     const page = 'Intro\n\n:::callout{tone="info"}\nInside\n:::\n';
-    const doc = load(page, counter('r'), registryOf([callout]));
-    const editor = createEditor(doc, { now: () => 0, newId: counter(), components: [callout] });
+    const doc = load(page, counter('r'), registryOf([callout]), hostCodecs);
+    const options = { now: () => 0, newId: counter(), components: [callout], codecs: hostCodecs };
+    const editor = createEditor(doc, options);
     expect(editor.doc().ids).toEqual(['r0', 'r1']);
     expect(editor.doc().blocks).toEqual(doc.blocks);
     expect(saved(editor)).toBe(page);
@@ -159,40 +164,30 @@ describe('the editor store', () => {
   });
 
   it.each([
-    ['a second paragraph', [paragraph]],
-    ['a second heading reader', [{ ...paragraph, name: 'title', markdown: heading.markdown }]],
-    ['a component named raw', [{ ...paragraph, name: 'raw', markdown: heading.markdown }]],
+    ['a second paragraph', [paragraph], {}],
+    ['a second heading reader', [{ ...paragraph, name: 'title' }], { title: codecs.heading }],
+    ['a component named raw', [{ ...paragraph, name: 'raw' }], { raw: codecs.heading }],
     [
       'two components named the same',
       [
-        {
-          ...paragraph,
-          name: 'note',
-          markdown: { ...paragraph.markdown, match: 'leafDirective:a' },
-        },
-        {
-          ...paragraph,
-          name: 'note',
-          markdown: { ...paragraph.markdown, match: 'leafDirective:b' },
-        },
+        { ...paragraph, name: 'note' },
+        { ...paragraph, name: 'note' },
       ],
+      { note: { ...codecs.paragraph, match: 'leafDirective:a' } },
     ],
     [
       'a component with a repeated field',
-      [
-        {
-          ...paragraph,
-          name: 'pair',
-          fields: ['text', 'text'],
-          markdown: { ...paragraph.markdown, match: 'leafDirective:pair' },
-        },
-      ],
+      [{ ...paragraph, name: 'pair', fields: ['text', 'text'] }],
+      { pair: { ...codecs.paragraph, match: 'leafDirective:pair' } },
     ],
-  ] satisfies [string, AnyComponent[]][])('refuses to start with %s', (_name, components) => {
-    expect(() => createEditor(body, { now: () => 0, newId: counter(), components })).toThrow(
-      RangeError,
-    );
-  });
+    ['a component with no codec', [{ ...paragraph, name: 'note' }], {}],
+  ] satisfies [string, AnyComponent[], AnyCodecs][])(
+    'refuses to start with %s',
+    (_name, components, codecs) => {
+      const options = { now: () => 0, newId: counter(), components, codecs };
+      expect(() => createEditor(body, options)).toThrow(RangeError);
+    },
+  );
 
   it('reads and writes a host component through its codec, and its misfits as raw', () => {
     const tones = ['info', 'warning'];
@@ -204,27 +199,28 @@ describe('the editor store', () => {
       ),
       fields: ['text'],
       labels: { text: 'Note' },
-      markdown: {
-        match: 'leafDirective:note',
-        read(node) {
-          if (node.type !== 'leafDirective') return undefined;
-          const { tone, ...others } = node.attributes ?? {};
-          const [label, ...rest] = node.children;
-          if (typeof tone !== 'string' || Object.keys(others).length > 0) return undefined;
-          if (rest.length > 0 || (label !== undefined && label.type !== 'text')) return undefined;
-          return { props: { tone }, fields: { text: label?.value ?? '' } };
-        },
-        write: (block) => ({
-          type: 'leafDirective',
-          name: 'note',
-          attributes: { tone: block.props.tone },
-          children: textNodes(block.fields.text),
-        }),
+    };
+    const codec: Codec<{ tone: string }, 'text'> = {
+      match: 'leafDirective:note',
+      read(node) {
+        if (node.type !== 'leafDirective') return undefined;
+        const { tone, ...others } = node.attributes ?? {};
+        const [label, ...rest] = node.children;
+        if (typeof tone !== 'string' || Object.keys(others).length > 0) return undefined;
+        if (rest.length > 0 || (label !== undefined && label.type !== 'text')) return undefined;
+        return { props: { tone }, fields: { text: label?.value ?? '' } };
       },
+      write: (block) => ({
+        type: 'leafDirective',
+        name: 'note',
+        attributes: { tone: block.props.tone },
+        children: textNodes(block.fields.text),
+      }),
     };
     const notes =
       '::note[Ship it]{tone="info"}\n\n::note[x]{tone="loud"}\n\n::note[y]{tone="info" on="z"}\n';
-    const editor = createEditor(notes, { now: () => 0, newId: counter(), components: [note] });
+    const options = { now: () => 0, newId: counter(), components: [note], codecs: { note: codec } };
+    const editor = createEditor(notes, options);
     expect(state(editor).blocks.map((block) => [block.type, block.props])).toEqual([
       ['note', { tone: 'info' }],
       ['raw', {}],
@@ -237,27 +233,31 @@ describe('the editor store', () => {
   const fails = (): never => {
     throw new Error('component bug');
   };
-  const reader: AnyComponent = {
-    ...paragraph,
-    name: 'failing',
-    markdown: {
-      ...paragraph.markdown,
-      match: 'leafDirective:failing',
-      read: () => ({ props: {}, fields: { text: 'x' } }),
-    },
+  const reader: AnyComponent = { ...paragraph, name: 'failing' };
+  const readerCodec: AnyCodec = {
+    ...codecs.paragraph,
+    match: 'leafDirective:failing',
+    read: () => ({ props: {}, fields: { text: 'x' } }),
   };
+  const reading = (failing: AnyComponent, codec = readerCodec) => ({
+    now: () => 0,
+    newId: counter(),
+    components: [failing],
+    codecs: { failing: codec },
+  });
 
   it.each([
     [
       'props schema',
       { ...reader, props: { '~standard': { ...noProps['~standard'], validate: fails } } },
+      readerCodec,
     ],
-    ['markdown reader', { ...reader, markdown: { ...reader.markdown, read: fails } }],
-  ] satisfies [string, AnyComponent][])(
+    ['markdown reader', reader, { ...readerCodec, read: fails }],
+  ] satisfies [string, AnyComponent, AnyCodec][])(
     'loads a block as raw source when its %s throws',
-    (_name, failing) => {
+    (_name, failing, codec) => {
       const page = '# Title\n\n::failing[x]{a="1"}\n\nText\n';
-      const editor = createEditor(page, { now: () => 0, newId: counter(), components: [failing] });
+      const editor = createEditor(page, reading(failing, codec));
       expect(state(editor).blocks.map((block) => [block.type, block.fields.text])).toEqual([
         ['heading', 'Title'],
         ['raw', '::failing[x]{a="1"}'],
@@ -271,7 +271,7 @@ describe('the editor store', () => {
     const later = answeringLater();
     const page = '::failing[x]{a="1"}\n\nText\n';
     const failing = { ...reader, props: later.schema };
-    const editor = createEditor(page, { now: () => 0, newId: counter(), components: [failing] });
+    const editor = createEditor(page, reading(failing));
     expect(state(editor).blocks.map((block) => block.type)).toEqual(['raw', 'paragraph']);
     expect(saved(editor)).toBe(page);
     expect(later.handled()).toBe(true);
@@ -282,7 +282,7 @@ describe('the editor store', () => {
       ...reader,
       props: { '~standard': { ...noProps['~standard'], validate: fails } },
     };
-    const editor = createEditor(body, { now: () => 0, newId: counter(), components: [failing] });
+    const editor = createEditor(body, reading(failing));
     const id = idAt(editor, 1);
     editor.dispatch(insertAt(id, 0, 'x'));
     const before = state(editor);
@@ -451,6 +451,7 @@ describe('undo and redo', () => {
       now: () => 0,
       newId: counter(),
       components: [marked],
+      codecs: hostCodecs,
     });
     const bold = [{ type: 'bold', from: 0, to: 1 }] as const;
     for (const [offset, text] of [
@@ -641,7 +642,6 @@ describe('a command the plan refuses', () => {
   const host: AnyComponent = {
     ...metric,
     name: 'host',
-    markdown: { ...metric.markdown, match: 'leafDirective:host' },
     commands: {
       insertBreak: () => ({ ops: [] }),
       deleteForward: () => ({
@@ -651,10 +651,15 @@ describe('a command the plan refuses', () => {
     },
   };
   const components = [callout, metric, host];
+  const codecs = {
+    ...hostCodecs,
+    host: { ...hostCodecs.metric, match: 'leafDirective:host' },
+  } as const;
   function joined(source: string | Doc, shared = true) {
-    const { adapter, sent } = join(room(source, components));
+    const { adapter, sent } = join(room(source, components, undefined, codecs));
     const collab = shared ? adapter : undefined;
-    const editor = createEditor(source, { now: () => 0, newId: counter(), components, collab });
+    const options = { now: () => 0, newId: counter(), components, codecs, collab };
+    const editor = createEditor(source, options);
     return { editor, state: () => [editor.doc(), editor.store.get(editor.selection), sent.length] };
   }
 

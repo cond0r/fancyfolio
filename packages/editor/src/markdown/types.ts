@@ -1,4 +1,4 @@
-import type { BlockContent, DefinitionContent, RootContent } from 'mdast';
+import type { BlockContent, DefinitionContent, PhrasingContent, RootContent } from 'mdast';
 import type {
   AnyComponent,
   Block,
@@ -10,6 +10,8 @@ import type {
   SlotOf,
   TypedBlock,
 } from '../core/types.ts';
+
+export type Leaf = (from: number, to: number) => PhrasingContent;
 
 export type SlotNodes<Slot extends string> = {
   readonly [S in Slot]: readonly (BlockContent | DefinitionContent)[];

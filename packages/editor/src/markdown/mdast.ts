@@ -1,6 +1,7 @@
 import type { Heading, Paragraph, PhrasingContent, Root, Text } from 'mdast';
-import type { Inline, Joint, Leaf, Mark, MarkType, Piece } from '../core/types.ts';
+import type { Inline, Joint, Mark, MarkType, Piece } from '../core/types.ts';
 import { colorOf, stringifyMarkdown } from '../dialect.ts';
+import type { Leaf } from './types.ts';
 
 export function textOf(node: Paragraph | Heading): string | undefined {
   const parts = node.children.filter((child): child is Text => child.type === 'text');

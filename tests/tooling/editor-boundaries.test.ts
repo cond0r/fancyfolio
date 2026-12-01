@@ -263,6 +263,21 @@ describe('packages/editor/src/core imports no React, DOM, Next or workspace pack
   });
 
   it.each([
+    'mdast',
+    'mdast-util-directive',
+    'micromark-extension-directive',
+    'remark-parse',
+    'unified',
+  ])('refuses the markdown package %s', (specifier) => {
+    const result = lintAt(
+      module,
+      `import * as banned from '${specifier}';\n\nexport const value = banned;\n`,
+    );
+    expect(result.output).toContain('The editor core reads and writes no markdown');
+    expect(result.status).not.toBe(0);
+  });
+
+  it.each([
     'Bun',
     'globalThis',
     'global',
@@ -301,6 +316,32 @@ describe('packages/editor/src/core imports no React, DOM, Next or workspace pack
   ])('refuses the expression %s', (expression) => {
     const result = lintAt(module, `export const value = ${expression};\n`);
     expect(result.output).toContain('lint/style/noRestrictedGlobals');
+    expect(result.status).not.toBe(0);
+  });
+});
+
+describe('packages/editor/src/markdown imports no React or DOM and reads no global', () => {
+  const module = 'packages/editor/src/markdown/markdown.ts';
+
+  it('passes the markdown packages and the core', () => {
+    const result = lintAt(
+      module,
+      "import { directiveFromMarkdown } from 'mdast-util-directive';\nimport { unified } from 'unified';\nimport { docOf } from '../core/model.ts';\n\nexport const used = [directiveFromMarkdown, unified, docOf];\n",
+    );
+    expect(result.output).not.toContain('lint/');
+    expect(result.status).toBe(0);
+  });
+
+  it.each([
+    ["import * as banned from 'react';\n\nexport const value = banned;\n", 'noRestrictedImports'],
+    [
+      "import * as banned from '../dom/field.ts';\n\nexport const value = banned;\n",
+      'noRestrictedImports',
+    ],
+    ['export const value = window;\n', 'noRestrictedGlobals'],
+  ])('refuses %j', (source, rule) => {
+    const result = lintAt(module, source);
+    expect(result.output).toContain(`lint/style/${rule}`);
     expect(result.status).not.toBe(0);
   });
 });

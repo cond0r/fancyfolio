@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 import { image } from '../src/core/image.ts';
-import { load, save } from '../src/core/markdown.ts';
 import { registryOf } from '../src/core/registry.ts';
 import { createEditor } from '../src/core/store.ts';
 import type { Block, Doc, Op, RemoteOp } from '../src/core/types.ts';
 import { imagePicks } from '../src/dom/image.ts';
+import { load, save } from '../src/markdown/markdown.ts';
 import { callout, counter, seeded, seeds } from './generate.ts';
 
 const shot = '/uploads/shot.png';

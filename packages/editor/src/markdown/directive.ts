@@ -6,9 +6,9 @@ import type {
   PhrasingContent,
   RootContent,
 } from 'mdast';
+import type { Codec, Container, Directive, Inline, Mark, TypedBlock } from '../core/types.ts';
 import { parseMarkdown, stringifyMarkdown } from '../dialect.ts';
-import { escapedInline, inlineOf, phrasing, textNodes, textOf } from './model.ts';
-import type { Codec, Container, Directive, Inline, Mark, TypedBlock } from './types.ts';
+import { escapedInline, inlineOf, phrasing, textNodes, textOf } from './mdast.ts';
 
 function covers<Key extends string, Value>(
   value: { readonly [key: string]: Value },

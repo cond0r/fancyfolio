@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { code } from '../src/core/code.ts';
 import { list } from '../src/core/list.ts';
-import { load, save } from '../src/core/markdown.ts';
 import { docOf } from '../src/core/model.ts';
 import { apply } from '../src/core/ops.ts';
 import { registryOf } from '../src/core/registry.ts';
 import { createEditor } from '../src/core/store.ts';
 import type { Block, BlockId, Doc, ListProps, Mark, Op, Parent } from '../src/core/types.ts';
+import { load, save } from '../src/markdown/markdown.ts';
 import {
   callout,
   counter,

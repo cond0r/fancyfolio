@@ -179,7 +179,6 @@ export type Picked = 'applied' | 'failed' | 'dropped';
 
 export type Registry = {
   readonly components: ReadonlyMap<string, Registered>;
-  readonly matches: ReadonlyMap<string, AnyComponent>;
   readonly safeHref?: SafeHref;
 };
 

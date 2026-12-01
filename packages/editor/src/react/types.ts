@@ -17,6 +17,7 @@ import type {
   TypedBlock,
   UploadImage,
 } from '../core/types.ts';
+import type { Codecs } from '../markdown/types.ts';
 
 export type ViewProps<B extends TypedBlock<unknown, string>> = {
   readonly props: B['props'];
@@ -56,6 +57,7 @@ export type Insert<P extends readonly AnyComponent[]> = readonly Insertable<
 export type ReactEditorOptions<P extends readonly AnyComponent[]> = {
   readonly components: P;
   readonly views: Views<P> & BuiltinViews;
+  readonly codecs?: Codecs<P>;
   readonly insert?: Insert<P>;
 };
 

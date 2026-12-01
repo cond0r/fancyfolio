@@ -19,6 +19,7 @@ import { bindSelection } from '../dom/chrome.ts';
 import { bindEditor } from '../dom/field.ts';
 import { bindImages } from '../dom/image.ts';
 import { bindPresence } from '../dom/presence.ts';
+import type { AnyCodecs } from '../markdown/types.ts';
 import { Block, Placeholder } from './block.tsx';
 import { Chrome } from './chrome.tsx';
 import { Slash } from './slash.tsx';
@@ -135,15 +136,17 @@ export function createReactEditor<const P extends readonly AnyComponent[]>(
 export function createReactEditor({
   components,
   views,
+  codecs,
   insert = texts,
 }: {
   readonly components: readonly AnyComponent[];
   readonly views: AnyViews;
+  readonly codecs?: AnyCodecs;
   readonly insert?: readonly Insertion[];
 }): ComponentType<EditorProps> {
   const all: ViewMap = new Map(Object.entries({ ...builtins, ...views }));
   const registered = registryOf(components).components;
-  const base = { now: Date.now, newId: () => crypto.randomUUID(), components };
+  const base = { now: Date.now, newId: () => crypto.randomUUID(), components, codecs };
   return function ReactEditor({
     markdown,
     collab,

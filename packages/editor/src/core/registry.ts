@@ -6,21 +6,16 @@ import type { AnyComponent, Fields, Json, Registered, Registry, SafeHref } from 
 
 export function registryOf(components: readonly AnyComponent[], safeHref?: SafeHref): Registry {
   const named = new Map<string, Registered>([[raw.name, raw]]);
-  const matches = new Map<string, AnyComponent>();
   const listed: readonly AnyComponent[] = [paragraph, heading, ...components];
   for (const component of listed) {
-    const { name, markdown } = component;
+    const { name } = component;
     if (named.has(name)) throw new RangeError(`component ${name} is registered twice`);
-    if (matches.has(markdown.match)) {
-      throw new RangeError(`markdown ${markdown.match} is read by two components`);
-    }
     if (new Set(component.fields).size !== component.fields.length) {
       throw new RangeError(`component ${name} names a field twice`);
     }
     named.set(name, component);
-    matches.set(markdown.match, component);
   }
-  return { components: named, matches, ...(safeHref && { safeHref }) };
+  return { components: named, ...(safeHref && { safeHref }) };
 }
 
 export const builtins = registryOf([]);

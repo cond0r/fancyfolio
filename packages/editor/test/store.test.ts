@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { heading } from '../src/core/heading.ts';
 import { emptyHistory, record, redo, undo } from '../src/core/history.ts';
-import { load } from '../src/core/markdown.ts';
-import { hasKeys, noProps, schema, textNodes } from '../src/core/model.ts';
+import { hasKeys, noProps, schema } from '../src/core/model.ts';
 import { apply } from '../src/core/ops.ts';
 import { paragraph } from '../src/core/paragraph.ts';
 import { registryOf } from '../src/core/registry.ts';
@@ -17,6 +16,8 @@ import type {
   Selection,
   Stored,
 } from '../src/core/types.ts';
+import { load } from '../src/markdown/markdown.ts';
+import { textNodes } from '../src/markdown/mdast.ts';
 import { join, room } from './collab.ts';
 import {
   answeringLater,

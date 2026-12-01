@@ -1,9 +1,8 @@
 import type { Html, Nodes, Root, RootContent } from 'mdast';
-import { parseMarkdown, stringifyMarkdown } from '../dialect.ts';
-import { marksFor } from './marks.ts';
-import { docOf, isCanonicalText, isRaw, sameJson } from './model.ts';
-import { admits } from './ops.ts';
-import { builtins, fieldsFor, propsFor } from './registry.ts';
+import { marksFor } from '../core/marks.ts';
+import { docOf, isCanonicalText, isRaw, sameJson } from '../core/model.ts';
+import { admits } from '../core/ops.ts';
+import { builtins, fieldsFor, propsFor } from '../core/registry.ts';
 import type {
   AnyComponent,
   Beside,
@@ -28,7 +27,8 @@ import type {
   Unit,
   Verdict,
   Written,
-} from './types.ts';
+} from '../core/types.ts';
+import { parseMarkdown, stringifyMarkdown } from '../dialect.ts';
 
 const sourced = new WeakMap<Source, Sourced>();
 const rawShapes = new WeakMap<

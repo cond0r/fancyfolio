@@ -1,4 +1,5 @@
-import { escapedInline, inlineOf, noProps, phrasing } from './model.ts';
+import { escapedInline, inlineOf, phrasing } from '../markdown/mdast.ts';
+import { noProps } from './model.ts';
 import { placeOf } from './tree.ts';
 import type { BlockId, Component, Context, NoProps, Op, Selection } from './types.ts';
 

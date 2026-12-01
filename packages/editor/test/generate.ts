@@ -1,5 +1,4 @@
 import { vi } from 'vitest';
-import { containerDirective, leafDirective } from '../src/core/directive.ts';
 import { hasKeys, isRaw, noProps, sameJson, schema } from '../src/core/model.ts';
 import type {
   AnyComponent,
@@ -12,6 +11,7 @@ import type {
   Op,
   Span,
 } from '../src/core/types.ts';
+import { containerDirective, leafDirective } from '../src/markdown/directive.ts';
 
 export type Random = { int(below: number): number; pick<T>(items: readonly T[]): T };
 

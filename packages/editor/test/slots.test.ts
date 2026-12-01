@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { load, save } from '../src/core/markdown.ts';
 import { apply } from '../src/core/ops.ts';
 import { registryOf } from '../src/core/registry.ts';
 import { createEditor } from '../src/core/store.ts';
 import type { AnyComponent, Block, Doc, Editor, Op } from '../src/core/types.ts';
+import { load, save } from '../src/markdown/markdown.ts';
 import { callout, counter, metric, seeded, seeds, snapshot } from './generate.ts';
 
 const page = 'Before.\n\n:::callout{tone="info"}\nFirst\n\nSecond\n:::\n\nAfter.\n';

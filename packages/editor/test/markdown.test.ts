@@ -1,16 +1,16 @@
+import { load, save } from '@fancyfolio/editor/markdown';
 import type { Nodes, Root, RootContent } from 'mdast';
 import rehypeStringify from 'rehype-stringify';
 import remarkParse from 'remark-parse';
 import remarkRehype from 'remark-rehype';
 import { unified } from 'unified';
 import { describe, expect, it } from 'vitest';
-import { containerDirective, leafDirective } from '../src/core/directive.ts';
-import { load, save } from '../src/core/markdown.ts';
 import { docOf, hasKeys, noProps, schema } from '../src/core/model.ts';
 import { apply } from '../src/core/ops.ts';
 import { registryOf } from '../src/core/registry.ts';
 import type { Block, Component, Doc, Mark, NoProps, Op } from '../src/core/types.ts';
 import { parseMarkdown, remarkDialect, remarkDirectiveAllowlist } from '../src/dialect.ts';
+import { containerDirective, leafDirective } from '../src/markdown/directive.ts';
 import {
   counter,
   docProblems,

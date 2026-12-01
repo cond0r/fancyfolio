@@ -1,9 +1,9 @@
 import { atom, createStore, type PrimitiveAtom } from 'jotai/vanilla';
 import { selectAtom } from 'jotai/vanilla/utils';
+import { load, save } from '../markdown/markdown.ts';
 import { inserts, lowered, neighbours, presenceAfter, remapped } from './collab.ts';
 import { caretIn, run } from './commands.ts';
 import { emptyHistory, record, redo, undo } from './history.ts';
-import { load, save } from './markdown.ts';
 import { planAll } from './ops.ts';
 import { registryOf } from './registry.ts';
 import { parentsOf, relinked } from './tree.ts';

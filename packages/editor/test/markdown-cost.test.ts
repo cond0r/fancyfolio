@@ -1,10 +1,10 @@
 import type { Root } from 'mdast';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { list } from '../src/core/list.ts';
-import { load, save } from '../src/core/markdown.ts';
 import { docOf } from '../src/core/model.ts';
 import { apply } from '../src/core/ops.ts';
 import { registryOf } from '../src/core/registry.ts';
+import { load, save } from '../src/markdown/markdown.ts';
 import { counter } from './generate.ts';
 
 const calls = vi.hoisted(() => ({ parse: 0, stringify: 0 }));

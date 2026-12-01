@@ -1,7 +1,8 @@
 import type { List, ListItem, Paragraph } from 'mdast';
 import { stringifyMarkdown } from '../dialect.ts';
+import { escapedInline, inlineOf, phrasing } from '../markdown/mdast.ts';
 import { caret, cleared } from './commands.ts';
-import { escapedInline, hasKeys, inlineOf, phrasing, schema } from './model.ts';
+import { hasKeys, schema } from './model.ts';
 import { placeOf } from './tree.ts';
 import type {
   Block,

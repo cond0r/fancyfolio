@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { code } from '../src/core/code.ts';
 import { divider } from '../src/core/divider.ts';
-import { load, save } from '../src/core/markdown.ts';
 import { quote } from '../src/core/quote.ts';
 import { registryOf } from '../src/core/registry.ts';
 import { createEditor } from '../src/core/store.ts';
 import type { Block, Doc, Editor, Selection, TextSelection } from '../src/core/types.ts';
+import { load, save } from '../src/markdown/markdown.ts';
 import { join, room } from './collab.ts';
 import { callout, counter } from './generate.ts';
 

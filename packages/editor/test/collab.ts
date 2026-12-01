@@ -1,4 +1,3 @@
-import { load, save } from '../src/core/markdown.ts';
 import { sameJson } from '../src/core/model.ts';
 import { mapIn, plan } from '../src/core/ops.ts';
 import { registryOf } from '../src/core/registry.ts';
@@ -13,6 +12,7 @@ import type {
   SafeHref,
   Span,
 } from '../src/core/types.ts';
+import { load, save } from '../src/markdown/markdown.ts';
 import { counter } from './generate.ts';
 
 type Entry = { readonly client: number; readonly op: RemoteOp; readonly at: string };

@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { containerDirective } from '../src/core/directive.ts';
 import { hasKeys, schema } from '../src/core/model.ts';
 import { paragraph } from '../src/core/paragraph.ts';
 import { createEditor } from '../src/core/store.ts';
 import type { AnyComponent, Editor, Handlers, Mark, Parent, Selection } from '../src/core/types.ts';
+import { containerDirective } from '../src/markdown/directive.ts';
 import { join, room } from './collab.ts';
 import { callout, counter, metric, safeHref } from './generate.ts';
 

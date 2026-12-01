@@ -1,4 +1,5 @@
-import { escapedInline, hasKeys, inlineOf, phrasing, schema } from './model.ts';
+import { escapedInline, inlineOf, phrasing } from '../markdown/mdast.ts';
+import { hasKeys, schema } from './model.ts';
 import type { Component, HeadingLevel, HeadingProps } from './types.ts';
 
 function isLevel(level: unknown): level is HeadingLevel {

@@ -57,7 +57,7 @@ export type Insert<P extends readonly AnyComponent[]> = readonly Insertable<
 export type ReactEditorOptions<P extends readonly AnyComponent[]> = {
   readonly components: P;
   readonly views: Views<P> & BuiltinViews;
-  readonly codecs?: Codecs<P>;
+  readonly codecs: Codecs<P>;
   readonly insert?: Insert<P>;
 };
 

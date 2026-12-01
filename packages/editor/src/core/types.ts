@@ -1,6 +1,6 @@
 import type { StandardSchemaV1 } from '@standard-schema/spec';
 import type { Atom, PrimitiveAtom, Store } from 'jotai/vanilla';
-import type { BlockContent, DefinitionContent, PhrasingContent, RootContent } from 'mdast';
+import type { PhrasingContent } from 'mdast';
 
 export type BlockId = string;
 
@@ -61,51 +61,11 @@ export type TypedBlock<Props, Field extends string, Slot extends string = never>
   readonly slots?: { readonly [S in Slot]: readonly BlockId[] };
 };
 
-export type SlotNodes<Slot extends string> = {
-  readonly [S in Slot]: readonly (BlockContent | DefinitionContent)[];
-};
-
-export type Codec<Props, Field extends string, Slot extends string = never> = {
-  readonly match:
-    | 'paragraph'
-    | 'heading'
-    | 'code'
-    | 'blockquote'
-    | 'thematicBreak'
-    | 'image'
-    | `leafDirective:${string}`
-    | `containerDirective:${string}`;
-  read(node: RootContent):
-    | {
-        readonly props: Props;
-        readonly fields: { readonly [F in Field]: string };
-        readonly marks?: { readonly [F in Field]?: readonly Mark[] };
-        readonly slots?: SlotNodes<Slot>;
-      }
-    | undefined;
-  write(block: TypedBlock<Props, Field, Slot>, slots: SlotNodes<Slot>): RootContent;
-  escaped?(block: TypedBlock<Props, Field, Slot>): string;
-};
-
-export type Item<Props, Field extends string> = {
-  readonly props: Props;
-  readonly fields: { readonly [F in Field]: string };
-  readonly marks?: { readonly [F in Field]?: readonly Mark[] };
-};
-
-export type RunCodec<Props, Field extends string> = {
-  readonly match: 'list';
-  read(node: RootContent): readonly Item<Props, Field>[] | undefined;
-  runs(blocks: readonly Block[]): readonly (readonly Block[])[];
-  write(run: readonly Block[], escaped: boolean): string;
-};
-
 export type Component<
   Name extends string,
   Props,
   Field extends string,
   Slot extends string = never,
-  Markdown extends Codec<Props, Field, Slot> | RunCodec<Props, Field> = Codec<Props, Field, Slot>,
 > = {
   readonly name: Name;
   readonly props: StandardSchemaV1<unknown, Props>;
@@ -113,19 +73,12 @@ export type Component<
   readonly labels: { readonly [F in Field]: string };
   readonly marks?: readonly Field[];
   readonly slots?: readonly Slot[];
-  readonly markdown?: Markdown;
   readonly accepts?: { readonly [F in Field]?: (text: string) => boolean };
   readonly commands?: Handlers;
   readonly transform?: (op: Op, after: DocView) => readonly Op[];
 };
 
-export type AnyComponent = Component<
-  string,
-  unknown,
-  string,
-  string,
-  Codec<unknown, string, string> | RunCodec<unknown, string>
->;
+export type AnyComponent = Component<string, unknown, string, string>;
 
 export type PropsOf<C extends AnyComponent> = StandardSchemaV1.InferOutput<C['props']>;
 
@@ -163,11 +116,9 @@ export type ListProps = { readonly ordered: boolean; readonly depth: number };
 
 export type ImageProps = { readonly src: string };
 
-export type Fallback = Omit<Component<'raw', NoProps, 'text'>, 'markdown'>;
+export type Fallback = Component<'raw', NoProps, 'text'>;
 
-export type Registered = Omit<AnyComponent, 'markdown'> & {
-  readonly markdown?: AnyComponent['markdown'];
-};
+export type Registered = AnyComponent;
 
 export type SafeHref = (href: string) => boolean;
 

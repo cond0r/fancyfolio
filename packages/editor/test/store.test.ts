@@ -8,7 +8,6 @@ import { createEditor } from '../src/core/store.ts';
 import type {
   AnyComponent,
   Block,
-  Codec,
   Component,
   Doc,
   Editor,
@@ -19,7 +18,7 @@ import type {
 import { codecs } from '../src/markdown/codecs.ts';
 import { load } from '../src/markdown/markdown.ts';
 import { textNodes } from '../src/markdown/mdast.ts';
-import type { AnyCodec, AnyCodecs } from '../src/markdown/types.ts';
+import type { AnyCodec, AnyCodecs, Codec } from '../src/markdown/types.ts';
 import { join, room } from './collab.ts';
 import {
   answeringLater,

@@ -7,7 +7,6 @@ import type {
   Beside,
   Block,
   BlockId,
-  Codec,
   Doc,
   Edge,
   Edges,
@@ -19,7 +18,6 @@ import type {
   Reading,
   Registered,
   Registry,
-  RunCodec,
   SaveResult,
   Source,
   Sourced,
@@ -29,7 +27,7 @@ import type {
 } from '../core/types.ts';
 import { parseMarkdown, stringifyMarkdown } from '../dialect.ts';
 import { codecs } from './codecs.ts';
-import type { AnyCodec, AnyCodecs, Coded } from './types.ts';
+import type { AnyCodec, AnyCodecs, Codec, Coded, RunCodec } from './types.ts';
 
 export { codecs } from './codecs.ts';
 
@@ -257,7 +255,7 @@ function coded(registry: Registry, given: AnyCodecs): Coded {
   const matches = new Map<string, { component: Registered; codec: AnyCodec }>();
   for (const component of registry.components.values()) {
     if (isRaw(component.name)) continue;
-    const codec = Object.hasOwn(all, component.name) ? all[component.name] : component.markdown;
+    const codec = Object.hasOwn(all, component.name) ? all[component.name] : undefined;
     if (codec === undefined) throw new RangeError(`component ${component.name} has no codec`);
     if (matches.has(codec.match)) {
       throw new RangeError(`markdown ${codec.match} is read by two components`);

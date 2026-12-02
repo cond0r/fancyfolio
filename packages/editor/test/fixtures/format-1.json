@@ -1,0 +1,160 @@
+{
+  "format": 1,
+  "blocks": [
+    {
+      "id": "h1",
+      "type": "heading",
+      "props": { "level": 1 },
+      "fields": { "text": "Heading 1" },
+      "marks": { "text": [{ "type": "bold", "from": 0, "to": 7 }] }
+    },
+    { "id": "h2", "type": "heading", "props": { "level": 2 }, "fields": { "text": "Heading 2" } },
+    { "id": "h3", "type": "heading", "props": { "level": 3 }, "fields": { "text": "Heading 3" } },
+    { "id": "h4", "type": "heading", "props": { "level": 4 }, "fields": { "text": "Heading 4" } },
+    { "id": "h5", "type": "heading", "props": { "level": 5 }, "fields": { "text": "Heading 5" } },
+    { "id": "h6", "type": "heading", "props": { "level": 6 }, "fields": { "text": "Heading 6" } },
+    {
+      "id": "marks",
+      "type": "paragraph",
+      "props": {},
+      "fields": { "text": "Bold italic struck code link marked red orange green blue purple" },
+      "marks": {
+        "text": [
+          { "type": "bold", "from": 0, "to": 4 },
+          { "type": "italic", "from": 5, "to": 11 },
+          { "type": "strike", "from": 12, "to": 18 },
+          { "type": "code", "from": 19, "to": 23 },
+          { "type": "link", "from": 24, "to": 28, "href": "https://example.test/case" },
+          { "type": "highlight", "from": 29, "to": 35 },
+          { "type": "color", "from": 36, "to": 39, "color": "red" },
+          { "type": "color", "from": 40, "to": 46, "color": "orange" },
+          { "type": "color", "from": 47, "to": 52, "color": "green" },
+          { "type": "color", "from": 53, "to": 57, "color": "blue" },
+          { "type": "color", "from": 58, "to": 64, "color": "purple" }
+        ]
+      }
+    },
+    {
+      "id": "item0",
+      "type": "listItem",
+      "props": { "ordered": false, "depth": 0 },
+      "fields": { "text": "Point at depth 0" }
+    },
+    {
+      "id": "item1",
+      "type": "listItem",
+      "props": { "ordered": false, "depth": 1 },
+      "fields": { "text": "Point at depth 1" }
+    },
+    {
+      "id": "item2",
+      "type": "listItem",
+      "props": { "ordered": false, "depth": 2 },
+      "fields": { "text": "Point at depth 2" }
+    },
+    {
+      "id": "item3",
+      "type": "listItem",
+      "props": { "ordered": false, "depth": 3 },
+      "fields": { "text": "Point at depth 3" }
+    },
+    {
+      "id": "item4",
+      "type": "listItem",
+      "props": { "ordered": false, "depth": 4 },
+      "fields": { "text": "Point at depth 4" }
+    },
+    {
+      "id": "item5",
+      "type": "listItem",
+      "props": { "ordered": false, "depth": 5 },
+      "fields": { "text": "Point at depth 5" }
+    },
+    {
+      "id": "step",
+      "type": "listItem",
+      "props": { "ordered": true, "depth": 0 },
+      "fields": { "text": "First step" }
+    },
+    {
+      "id": "quote",
+      "type": "quote",
+      "props": {},
+      "fields": {},
+      "slots": {
+        "body": [
+          {
+            "id": "quoted",
+            "type": "paragraph",
+            "props": {},
+            "fields": { "text": "Shipped in two weeks." }
+          }
+        ]
+      }
+    },
+    {
+      "id": "code",
+      "type": "code",
+      "props": {},
+      "fields": { "language": "ts", "text": "const total = 1;\n" }
+    },
+    { "id": "divider", "type": "divider", "props": {}, "fields": {} },
+    {
+      "id": "cover",
+      "type": "image",
+      "props": { "src": "https://blob.example.test/tenants/t1/cover.webp" },
+      "fields": { "caption": "The new checkout", "alt": "Checkout form on a phone" }
+    },
+    {
+      "id": "metric",
+      "type": "metric",
+      "props": {},
+      "fields": { "value": "3x", "label": "Faster checkout" },
+      "marks": { "value": [{ "type": "bold", "from": 0, "to": 2 }] }
+    },
+    {
+      "id": "note",
+      "type": "callout",
+      "props": { "tone": "info" },
+      "fields": {},
+      "slots": {
+        "body": [
+          {
+            "id": "noted",
+            "type": "paragraph",
+            "props": {},
+            "fields": { "text": "Built with a small team." }
+          },
+          {
+            "id": "noted-item",
+            "type": "listItem",
+            "props": { "ordered": false, "depth": 0 },
+            "fields": { "text": "One designer" }
+          }
+        ]
+      }
+    },
+    {
+      "id": "warn",
+      "type": "callout",
+      "props": { "tone": "warning" },
+      "fields": {},
+      "slots": {
+        "body": [
+          {
+            "id": "warned",
+            "type": "heading",
+            "props": { "level": 3 },
+            "fields": { "text": "Mind the migration" }
+          }
+        ]
+      }
+    },
+    {
+      "id": "table",
+      "type": "raw",
+      "props": {},
+      "fields": { "text": "| Step | Days |\n| --- | --- |\n| Plan | 2 |" }
+    }
+  ]
+}

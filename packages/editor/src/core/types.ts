@@ -162,6 +162,30 @@ export type DocView = {
 
 export type Parent = { readonly blockId: BlockId; readonly slot: string } | null;
 
+export type StoredChild = {
+  readonly id: BlockId;
+  readonly type: string;
+  readonly props: Json;
+  readonly fields: Fields;
+  readonly marks?: Marks;
+};
+
+export type StoredBlock = StoredChild & {
+  readonly slots?: { readonly [slot: string]: readonly StoredChild[] };
+};
+
+export type StoredInput = { readonly id: BlockId; readonly [key: string]: unknown };
+
+export type StoredDocument = { readonly format: number; readonly blocks: readonly StoredBlock[] };
+
+export type Restored =
+  | { readonly ok: true; readonly doc: Doc }
+  | {
+      readonly ok: false;
+      readonly reason: 'format' | 'shape' | 'size' | 'invalid';
+      readonly blockIds: readonly BlockId[];
+    };
+
 export type Position = {
   readonly blockId: BlockId;
   readonly field: string;

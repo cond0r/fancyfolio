@@ -6,6 +6,7 @@
     ".": "./src/index.ts",
     "./dialect": "./src/dialect.ts",
     "./colors": "./src/colors.ts",
+    "./document": "./src/core/document.ts",
     "./types": "./src/types.ts",
     "./markdown": "./src/markdown/markdown.ts",
     "./portfolio": "./src/portfolio.ts",

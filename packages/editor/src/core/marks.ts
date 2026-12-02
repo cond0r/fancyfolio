@@ -1,4 +1,4 @@
-import { isColor } from '../dialect.ts';
+import { isColor } from '../colors.ts';
 import type { Block, Fail, Mark, MarkType, Registered, Registry, Span } from './types.ts';
 
 const order: readonly string[] = [

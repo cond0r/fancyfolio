@@ -31,8 +31,10 @@ export const caseStudyCard = v.strictObject({
   updatedAt: text,
 });
 
+const storedBody = v.looseObject({ blocks: v.array(v.unknown()) });
+
 export const caseStudy = v.pipe(
-  v.strictObject({ ...caseStudyCard.entries, bodyMd: text }),
+  v.strictObject({ ...caseStudyCard.entries, body: storedBody }),
   v.metadata({ ref: 'CaseStudy' }),
 );
 

@@ -7,8 +7,17 @@ exports[`GET /api/openapi.json > serves the document generated from the contract
       "CaseStudy": {
         "additionalProperties": false,
         "properties": {
-          "bodyMd": {
-            "type": "string",
+          "body": {
+            "properties": {
+              "blocks": {
+                "items": {},
+                "type": "array",
+              },
+            },
+            "required": [
+              "blocks",
+            ],
+            "type": "object",
           },
           "coverUrl": {
             "anyOf": [
@@ -54,7 +63,7 @@ exports[`GET /api/openapi.json > serves the document generated from the contract
           "experienceId",
           "publishedAt",
           "updatedAt",
-          "bodyMd",
+          "body",
         ],
         "type": "object",
       },

@@ -154,17 +154,26 @@ beforeAll(async () => {
         slug: 'billing-rewrite',
         title: 'Billing rewrite',
         summary: 'From cron jobs to a ledger.',
-        bodyMd: '# Billing\n\nIt worked.',
+        body: {
+          format: 1,
+          blocks: [
+            { id: 'title', type: 'heading', props: { level: 1 }, fields: { text: 'Billing' } },
+            { id: 'outcome', type: 'paragraph', props: {}, fields: { text: 'It worked.' } },
+          ],
+        },
         experienceId: current.id,
         publishedAt: '2026-10-01 10:00:00.123456+00',
       })
-      .returning({ ...card, bodyMd: caseStudies.bodyMd });
+      .returning({ ...card, body: caseStudies.body });
     billing = billingCard as CaseStudy;
     await tx.insert(caseStudies).values({
       tenantId: amara.tenantId,
       slug: 'secret-draft',
       title: 'Secret draft',
-      bodyMd: 'not public',
+      body: {
+        format: 1,
+        blocks: [{ id: 'secret', type: 'paragraph', props: {}, fields: { text: 'not public' } }],
+      },
     });
     await tx.insert(domains).values({
       tenantId: amara.tenantId,
@@ -173,7 +182,7 @@ beforeAll(async () => {
       verifiedAt: sql`now()`,
       checkedAt: sql`now()`,
     });
-    const { bodyMd: _body, ...billingListed } = billing;
+    const { body: _body, ...billingListed } = billing;
     return {
       tenantId: amara.tenantId,
       subdomain: 'amara-sites',
@@ -353,6 +362,7 @@ describe('GET /api/v1/sites/:key/case-studies/:slug', () => {
 
   it.each([
     ['a draft', 'amara-sites', 'secret-draft'],
+    ['another tenant’s draft', 'kenji-sites', 'secret-draft'],
     ['another tenant’s slug', 'amara-sites', 'kenji-only'],
     ['an unknown slug', 'amara-sites', 'nothing-here'],
     ['an unknown site', 'nobody', 'billing-rewrite'],

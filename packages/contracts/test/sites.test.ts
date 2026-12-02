@@ -78,6 +78,8 @@ const card = {
   updatedAt: '2026-10-12 09:30:00.123456+00',
 };
 
+const emptyBody = { format: 1, blocks: [] };
+
 const oversized: SiteBundle = {
   tenantId: 'not-a-uuid',
   subdomain: over(32),
@@ -115,7 +117,10 @@ const oversized: SiteBundle = {
 describe('the public response contracts', () => {
   it('carry no input limit, so a stored value longer than today’s limit still reads', () => {
     expect(v.parse(siteBundle, oversized)).toEqual(oversized);
-    const body = { ...card, bodyMd: over(LIMITS.bodyMd) };
+    const body = {
+      ...card,
+      body: { format: 2, blocks: [{ id: 'a', fields: { text: over(LIMITS.bodyJson) } }] },
+    };
     expect(v.parse(caseStudy, body)).toEqual(body);
   });
 
@@ -123,13 +128,13 @@ describe('the public response contracts', () => {
     ['an unknown top-level field', { ...oversized, ownerId: 'u1' }],
     ['an unknown profile field', { ...oversized, profile: { ...oversized.profile, email: 'x' } }],
     ['a draft card', { ...oversized, caseStudies: [{ ...card, publishedAt: null }] }],
-    ['a card with a body', { ...oversized, caseStudies: [{ ...card, bodyMd: 'draft' }] }],
+    ['a card with a body', { ...oversized, caseStudies: [{ ...card, body: emptyBody }] }],
   ])('refuse %s', (_name, value) => {
     expect(v.is(siteBundle, value)).toBe(false);
   });
 
   it('refuse a draft case study', () => {
-    expect(v.is(caseStudy, { ...card, bodyMd: '', publishedAt: null })).toBe(false);
+    expect(v.is(caseStudy, { ...card, body: emptyBody, publishedAt: null })).toBe(false);
   });
 });
 

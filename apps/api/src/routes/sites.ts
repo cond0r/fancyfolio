@@ -101,7 +101,7 @@ export const sites = new Hono<Env>()
       const { key, slug } = c.req.valid('param');
       const site = await readSite(key, (tx) =>
         tx
-          .select({ ...card, bodyMd: caseStudies.bodyMd })
+          .select({ ...card, body: caseStudies.body })
           .from(caseStudies)
           .where(eq(caseStudies.slug, slug)),
       );

@@ -126,6 +126,7 @@ export const caseStudies = pgTable(
     title: text('title').notNull(),
     summary: text('summary').notNull().default(''),
     bodyMd: text('body_md').notNull().default(''),
+    body: jsonb('body').notNull().default({ format: 1, blocks: [] }),
     coverUrl: text('cover_url'),
     experienceId: uuid('experience_id'),
     publishedAt: timestamp('published_at', { withTimezone: true, mode: 'string' }),
@@ -146,6 +147,10 @@ export const caseStudies = pgTable(
       [table.coverUrl, LIMITS.url],
     ]),
     fenceCheck('case_studies_body_md_fences_check', table.bodyMd),
+    check(
+      'case_studies_body_check',
+      sql`case jsonb_typeof(${table.body} -> 'blocks') when 'array' then length(${table.body}::text) <= ${2 * LIMITS.bodyJson} else false end`.inlineParams(),
+    ),
     blobUrlCheck('case_studies_cover_url_check', table.coverUrl, table.tenantId),
     check('case_studies_source_hash_check', sql`${table.sourceHash} ~ '^[0-9a-f]{64}$'`),
   ],

@@ -122,7 +122,7 @@ describe('GET /api/openapi.json', () => {
       'experienceId',
       'publishedAt',
       'updatedAt',
-      'bodyMd',
+      'body',
     ]);
     const answered = new Set(
       JSON.stringify(

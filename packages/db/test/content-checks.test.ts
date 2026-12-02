@@ -4,11 +4,14 @@ import {
   isHttpsUrl,
   isLinkUrl,
   isSlug,
+  LIMITS,
+  storedDocument,
   withinFenceLimit,
 } from '@fancyfolio/contracts';
 import { getTableName, type SQL, sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { getTableConfig, type PgTable } from 'drizzle-orm/pg-core';
+import * as v from 'valibot';
 import { afterAll, describe, expect, inject, it } from 'vitest';
 import { connect } from '../src/client.ts';
 import { caseStudies, domains, experiences, profiles, projects } from '../src/schema/content.ts';
@@ -318,6 +321,44 @@ describe('the contract predicates and the generated CHECKs on a seeded sweep', (
     const corpus = [...new Set(generated(5, urlPieces, 8))];
     expect(corpus.length).toBeGreaterThan(1_000);
     expect(await linksOnlyTheContractAccepts(corpus)).toEqual([]);
+  });
+});
+
+describe('the case_studies.body CHECK', () => {
+  const block = (id: string, text = '') => ({ id, type: 'paragraph', props: {}, fields: { text } });
+
+  async function verdicts(bodies: unknown[]) {
+    return rows<{ accepted: boolean; length: number }>(db)(
+      sql`select coalesce(${await installed(caseStudies, 'case_studies_body_check')}, true) as accepted, length(body::text) as length from unnest(${sql.param(bodies.map((body) => JSON.stringify(body)))}::jsonb[]) as case_studies(body)`,
+    );
+  }
+
+  it('accepts a block list up to twice the JSON limit as jsonb text and refuses anything else', async () => {
+    const heading = { id: 'h', type: 'heading', props: { level: 2 }, fields: { text: '' } };
+    const probe = {
+      format: 1,
+      blocks: [heading, ...Array.from({ length: 2_630 }, (_, i) => block(`p${i}`))],
+    };
+    heading.fields.text = 'x'.repeat(198_343 - JSON.stringify(probe).length);
+    expect(JSON.stringify(probe).length).toBe(198_343);
+    expect(v.is(storedDocument, probe)).toBe(true);
+    const [{ length: base }] = await verdicts([{ format: 1, blocks: [block('a')] }]);
+    const sized = (length: number) => ({
+      format: 1,
+      blocks: [block('a', 'x'.repeat(length - base))],
+    });
+    const cases: [unknown, boolean][] = [
+      [probe, true],
+      [sized(2 * LIMITS.bodyJson), true],
+      [sized(2 * LIMITS.bodyJson + 1), false],
+      [{ format: 1, blocks: { a: block('a') } }, false],
+      [{ format: 1 }, false],
+      [[], false],
+      ['blocks', false],
+    ];
+    const answers = await verdicts(cases.map(([body]) => body));
+    expect(answers.map(({ accepted }) => accepted)).toEqual(cases.map(([, accepted]) => accepted));
+    expect(answers.slice(0, 3).map(({ length }) => length)).toEqual([222_025, 400_000, 400_001]);
   });
 });
 

@@ -351,7 +351,7 @@ describe('the source hash', () => {
     return asOwner(a, async (tx) => {
       const id = a.probeId;
       await tx.execute(
-        sql`update case_studies set source_hash = null, slug = 'hash-probe', title = 'Probe', summary = '', body_md = 'body', cover_url = null, experience_id = null, published_at = ${published ? sql`now() - interval '1 day'` : null} where id = ${id}`,
+        sql`update case_studies set source_hash = null, slug = 'hash-probe', title = 'Probe', summary = '', body_md = 'body', body = default, cover_url = null, experience_id = null, published_at = ${published ? sql`now() - interval '1 day'` : null} where id = ${id}`,
       );
       await tx.execute(sql`update case_studies set source_hash = ${stored} where id = ${id}`);
       await tx.execute(sql`update case_studies set ${change} where id = ${id}`);
@@ -368,6 +368,10 @@ describe('the source hash', () => {
     ['the summary', sql`summary = 'Edited'`],
     ['the body', sql`body_md = 'edited'`],
     ['the body that repeats the stored hash', sql`body_md = 'edited', source_hash = ${stored}`],
+    [
+      'the block document',
+      sql`body = ${JSON.stringify({ format: 1, blocks: [{ id: 'a', type: 'paragraph', props: {}, fields: { text: 'edited' } }] })}::jsonb`,
+    ],
     ['publication', sql`published_at = now()`],
   ])('clears the hash on a change to %s without a new hash', async (_change, change) => {
     expect(await hashAfter(change)).toBeNull();

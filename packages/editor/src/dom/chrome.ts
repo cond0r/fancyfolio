@@ -1,6 +1,6 @@
 import type { BlockId, Editor } from '../core/types.ts';
 import { editsIn, saveOn } from './field.ts';
-import { blockOf, place } from './selection.ts';
+import { blockOf, place, readSelection } from './selection.ts';
 import type { Overlay } from './types.ts';
 
 function stepTo(items: readonly HTMLElement[], at: number, key: string): number | undefined {
@@ -129,7 +129,7 @@ export function bindChrome(
     if (!mod || event.key !== '/' || !editsIn(root, event.target)) return;
     const menu = handle?.popoverTargetElement;
     if (!(menu instanceof HTMLElement)) return;
-    const blockId = focused();
+    const blockId = readSelection(root)?.blockId ?? focused();
     if (blockId === undefined) return;
     pin(blockId);
     event.preventDefault();
@@ -162,6 +162,8 @@ export function bindChrome(
       }
       if (shown() !== undefined) return;
       pin(undefined);
+      const active = document.activeElement;
+      if (active !== null && active !== document.body && !root.contains(active)) return;
       place(root, store.get(editor.selection));
     };
 

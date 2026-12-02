@@ -118,6 +118,39 @@ test('Ctrl+/ opens the menu on its first item; Escape returns the caret; Delete 
   await expect(fields(page).nth(2)).toHaveText('ItsX checkout took nine steps.');
 });
 
+test('Ctrl+/ opens the menu of the caret block before selectionchange reaches the store', async ({
+  page,
+}) => {
+  await open(page);
+  await page.evaluate(() => {
+    const field = document.querySelectorAll<HTMLElement>('[data-ff-editor] [data-field]')[7];
+    if (field === undefined) throw new Error('no eighth field');
+    field.focus();
+    document.getSelection()?.collapse(field, 0);
+    const init = { key: '/', ctrlKey: true, bubbles: true, cancelable: true };
+    field.dispatchEvent(new KeyboardEvent('keydown', init));
+  });
+  await expect(first(page)).toBeFocused();
+  await expect(handle(page)).toHaveAccessibleName('Text options, 1 of 1 in Callout');
+});
+
+test('a menu whose toggle fires after the focus left the editor keeps the focus out', async ({
+  page,
+}) => {
+  await open(page);
+  await menuOf(page, 8, plus(page));
+  await action(page, 'Bulleted list').evaluate((item) => {
+    const outside = document.body.appendChild(document.createElement('button'));
+    outside.id = 'outside';
+    if (!(item instanceof HTMLElement)) throw new Error('the menu item is no HTML element');
+    item.click();
+    outside.focus();
+  });
+  await frame(page);
+  await frame(page);
+  await expect(page.locator('#outside')).toBeFocused();
+});
+
 test('a block selection is outlined, keeps the callout border and is announced', async ({
   page,
 }) => {

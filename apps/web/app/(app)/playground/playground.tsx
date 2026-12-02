@@ -83,6 +83,22 @@ type Joined = Awaited<ReturnType<typeof connectRoom>>;
 
 const unchanging = () => () => undefined;
 const roomParam = () => new URLSearchParams(window.location.search).get('room');
+const GUEST_ROOM = 'ff-playground-room';
+
+function guestRoom() {
+  if (process.env.NEXT_PUBLIC_LIVEBLOCKS_BASE_URL === undefined) return null;
+  try {
+    const stored = localStorage.getItem(GUEST_ROOM);
+    if (stored !== null) return stored;
+    const room = crypto.randomUUID();
+    localStorage.setItem(GUEST_ROOM, room);
+    return room;
+  } catch {
+    return null;
+  }
+}
+
+const sharedOrGuestRoom = () => roomParam() ?? guestRoom();
 const unread = () => undefined;
 const uploadImage = () => Promise.resolve('/playground/sample.webp');
 
@@ -142,7 +158,13 @@ function useRoom(id: string | null | undefined, body: string, onSave: OnSave) {
   return joined;
 }
 
-export function Playground({ body }: { readonly body: string }) {
+export function Playground({
+  body,
+  guest = false,
+}: {
+  readonly body: string;
+  readonly guest?: boolean;
+}) {
   const commits = useRef<HTMLOutputElement>(null);
   const onRender = useCallback((id: string) => commits.current?.append(`${id} `), []);
   const saved = useRef<HTMLOutputElement>(null);
@@ -153,10 +175,24 @@ export function Playground({ body }: { readonly body: string }) {
     if (saved.current !== null) saved.current.textContent = markdown;
     return { ok: true, version: String(latest.current) };
   }, []);
-  const room = useSyncExternalStore(unchanging, roomParam, unread);
+  const room = useSyncExternalStore(unchanging, guest ? sharedOrGuestRoom : roomParam, unread);
   const joined = useRoom(room, body, onSave);
+  const [copied, setCopied] = useState(false);
+  const share = () =>
+    navigator.clipboard
+      .writeText(`${window.location.origin}/?room=${room}`)
+      .then(() => setCopied(true));
   return (
     <>
+      {guest && joined !== undefined && (
+        <button
+          type="button"
+          onClick={share}
+          className="mb-6 rounded border border-neutral-300 px-3 py-1 text-sm hover:bg-neutral-100"
+        >
+          {copied ? 'Link copied' : 'Copy share link'}
+        </button>
+      )}
       <div className="pl-16 md:pl-2 [&_h1]:mb-6 [&_h1]:text-4xl [&_h1]:font-semibold [&_h2]:mt-5 [&_h2]:mb-3 [&_h2]:text-2xl [&_h2]:font-semibold [&_p]:mb-3 [&_pre]:mb-3 [&_pre]:font-mono [&_blockquote]:my-3 [&_blockquote]:border-l-4 [&_blockquote]:border-neutral-300 [&_blockquote]:pl-4 [&_hr]:my-6 [&_figure]:mt-3 [&_figure_p]:mt-3 [&_img]:max-w-full [&_aside]:mt-0 [&_aside]:pt-4">
         {room === null && (
           <Editor

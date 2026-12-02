@@ -1,8 +1,11 @@
-import { expect, test } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
 
-test('the landing page renders', async ({ page }) => {
+const firstField = (page: Page) => page.locator('[data-ff-editor] [data-field]').first();
+
+test('the landing page is the editor playground', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Fancyfolio');
+  await expect(page).toHaveTitle('Fancyfolio');
+  await expect(firstField(page)).toHaveText('Field notes from Larkspur Outfitters');
 });
 
 test('the landing page logs no console error and serves its icon', async ({ page, request }) => {
@@ -12,7 +15,7 @@ test('the landing page logs no console error and serves its icon', async ({ page
   });
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto('/');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Fancyfolio');
+  await expect(firstField(page)).toHaveText('Field notes from Larkspur Outfitters');
   await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', /^\/favicon\.ico(\?|$)/);
   const icon = await request.get('/favicon.ico');
   expect(icon.status()).toBe(200);

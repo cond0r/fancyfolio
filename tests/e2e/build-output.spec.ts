@@ -38,10 +38,7 @@ test('the site home renders blocking on demand; the build reads no API', () => {
   expect(JSON.parse(readBuildFile('server', 'app', 'sites', '_.meta')).status).toBe(404);
 });
 
-for (const [dir, page] of [
-  [[], '/page'],
-  [['sites', '[site]'], '/sites/[site]/page'],
-] as const) {
+for (const [dir, page] of [[['sites', '[site]'], '/sites/[site]/page']] as const) {
   test(`${page} ships no client module of its own`, () => {
     const source = readBuildFile('server', 'app', ...dir, 'page_client-reference-manifest.js');
     const start = source.indexOf('{', source.indexOf(`["${page}"]`));

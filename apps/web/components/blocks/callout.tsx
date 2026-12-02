@@ -1,16 +1,15 @@
-import type { CalloutProps } from '@fancyfolio/contracts/blocks';
 import type { ReactNode } from 'react';
 
-const tones: { readonly [T in CalloutProps['tone']]: string } = {
+const tones = {
   info: 'border-sky-400 bg-sky-50',
   warning: 'border-amber-400 bg-amber-50',
-};
+} as const;
 
 export function Callout({
   props,
   slots,
 }: {
-  readonly props: CalloutProps;
+  readonly props: { readonly tone: keyof typeof tones };
   readonly slots: { readonly body: ReactNode };
 }) {
   return (

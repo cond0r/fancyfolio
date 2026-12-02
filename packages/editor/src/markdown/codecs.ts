@@ -2,6 +2,8 @@ import type { List, ListItem, Paragraph } from 'mdast';
 import { deepest, propsOf, settled } from '../core/list.ts';
 import type { Block, HeadingProps, ImageProps, ListProps, NoProps } from '../core/types.ts';
 import { stringifyMarkdown } from '../dialect.ts';
+import { callout, metric } from '../portfolio.ts';
+import { containerDirective, leafDirective } from './directive.ts';
 import { escapedInline, inlineOf, phrasing } from './mdast.ts';
 import type { Codec, Item, RunCodec } from './types.ts';
 
@@ -170,4 +172,35 @@ const listItem: RunCodec<ListProps, 'text'> = {
   write: written,
 };
 
-export const codecs = { paragraph, heading, listItem, quote, code, divider, image };
+const calloutCodec = containerDirective({
+  name: 'callout',
+  props: callout.props,
+  keys: ['tone'],
+  attributes: [],
+  slot: 'body',
+});
+
+export const codecs = {
+  paragraph,
+  heading,
+  listItem,
+  quote,
+  code,
+  divider,
+  image,
+  metric: leafDirective({
+    name: 'metric',
+    props: metric.props,
+    keys: [],
+    attributes: ['value', 'label'],
+    inline: ['value', 'label'],
+  }),
+  callout: {
+    ...calloutCodec,
+    read(node) {
+      const read = calloutCodec.read(node);
+      if (read?.slots?.body.length !== 0) return read;
+      return { ...read, slots: { body: [{ type: 'paragraph', children: [] }] } };
+    },
+  } satisfies typeof calloutCodec,
+};

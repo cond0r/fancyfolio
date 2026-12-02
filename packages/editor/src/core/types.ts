@@ -73,7 +73,16 @@ export type Component<
   readonly accepts?: { readonly [F in Field]?: (text: string) => boolean };
   readonly commands?: Handlers;
   readonly transform?: (op: Op, after: DocView) => readonly Op[];
+  readonly settings?: readonly Setting[];
 };
+
+export type Setting =
+  | {
+      readonly prop: string;
+      readonly label: string;
+      readonly options: readonly { readonly value: Json; readonly label: string }[];
+    }
+  | { readonly field: string; readonly label: string };
 
 export type AnyComponent = Component<string, unknown, string, string>;
 
@@ -112,6 +121,8 @@ export type HeadingProps = { readonly level: HeadingLevel };
 export type ListProps = { readonly ordered: boolean; readonly depth: number };
 
 export type ImageProps = { readonly src: string };
+
+export type CalloutProps = { readonly tone: 'info' | 'warning' };
 
 export type Fallback = Component<'raw', NoProps, 'text'>;
 

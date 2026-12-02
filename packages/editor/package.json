@@ -8,6 +8,7 @@
     "./colors": "./src/colors.ts",
     "./types": "./src/types.ts",
     "./markdown": "./src/markdown/markdown.ts",
+    "./portfolio": "./src/portfolio.ts",
     "./testing": "./test/convergence.ts",
     "./react": "./src/react/editor.tsx",
     "./chrome.css": "./src/chrome.css",

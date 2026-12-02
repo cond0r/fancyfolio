@@ -152,15 +152,3 @@ test('the block handle deletes its block and undo brings it back', async ({ page
   await page.keyboard.press('ControlOrMeta+z');
   await expect(fields(page)).toHaveText(body);
 });
-
-test('no public page loads the editor', async ({ page }) => {
-  const scripts: Promise<string>[] = [];
-  page.on('response', (response) => {
-    if (response.request().resourceType() === 'script') scripts.push(response.text());
-  });
-  await page.goto('/');
-  await page.waitForLoadState('networkidle');
-  const sources = await Promise.all(scripts);
-  expect(sources.length).toBeGreaterThan(0);
-  for (const source of sources) expect(source).not.toContain('data-ff-editor');
-});

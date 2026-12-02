@@ -70,6 +70,7 @@ export type {
   Position,
   Presence,
   RemoteOp,
+  Restored,
   SafeHref,
   SaveOutcome,
   SaveResult,
@@ -79,6 +80,9 @@ export type {
   Source,
   Span,
   Stored,
+  StoredBlock,
+  StoredChild,
+  StoredDocument,
   TypedBlock,
   Version,
 } from './core/types.ts';

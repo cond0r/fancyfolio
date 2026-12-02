@@ -1,0 +1,67 @@
+import * as v from 'valibot';
+import { LIMITS } from './limits.ts';
+
+type Json = null | boolean | number | string | readonly Json[] | { readonly [key: string]: Json };
+type JsonObject = { readonly [key: string]: Json };
+
+function isJson(value: unknown): value is Json {
+  const pending = [value];
+  const seen = new Set<object>();
+  while (pending.length > 0) {
+    const item = pending.pop();
+    if (item === null || ['string', 'boolean'].includes(typeof item)) continue;
+    if (typeof item === 'number' && Number.isFinite(item)) continue;
+    if (typeof item !== 'object' || seen.has(item)) return false;
+    seen.add(item);
+    for (const child of Object.values(item)) pending.push(child);
+  }
+  return true;
+}
+
+function withinBodyLimit(body: unknown): boolean {
+  try {
+    return JSON.stringify(body).length <= LIMITS.bodyJson;
+  } catch {
+    // deep nesting overflows the stack of JSON.stringify
+    return false;
+  }
+}
+
+const name = v.pipe(v.string(), v.nonEmpty());
+
+const props = v.custom<JsonObject>(
+  (value) => typeof value === 'object' && value !== null && !Array.isArray(value) && isJson(value),
+);
+
+const mark = v.strictObject({
+  type: name,
+  from: v.number(),
+  to: v.number(),
+  href: v.optional(v.string()),
+  color: v.optional(v.string()),
+});
+
+const child = {
+  id: v.pipe(v.string(), v.regex(/^[A-Za-z0-9_-]{1,64}$/)),
+  type: name,
+  props,
+  fields: v.record(name, v.string()),
+  marks: v.optional(v.record(name, v.array(mark))),
+};
+
+const storedChild = v.strictObject(child);
+
+const storedBlock = v.strictObject({
+  ...child,
+  slots: v.optional(v.record(name, v.array(storedChild))),
+});
+
+export const storedDocument = v.pipe(
+  v.strictObject({
+    format: v.pipe(v.number(), v.integer(), v.minValue(1)),
+    blocks: v.array(storedBlock),
+  }),
+  v.check((body) => withinBodyLimit(body), `At most ${LIMITS.bodyJson} characters as JSON`),
+);
+
+export type StoredDocument = v.InferOutput<typeof storedDocument>;

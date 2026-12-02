@@ -1,4 +1,5 @@
 export * from './common.ts';
+export * from './document.ts';
 export * from './env.ts';
 export * from './experiences.ts';
 export * from './health.ts';

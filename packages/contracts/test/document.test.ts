@@ -1,0 +1,36 @@
+import * as v from 'valibot';
+import { describe, expect, it } from 'vitest';
+import format1 from '../../editor/test/fixtures/format-1.json' with { type: 'json' };
+import { LIMITS, storedDocument } from '../src/index.ts';
+
+const kept = { id: 'kept', type: 'paragraph', props: {}, fields: { text: '' } };
+
+function sized(length: number) {
+  const text = 'a'.repeat(length - JSON.stringify({ format: 1, blocks: [kept] }).length);
+  return { format: 1, blocks: [{ ...kept, fields: { text } }] };
+}
+
+describe('storedDocument', () => {
+  it.each([
+    ['format-1.json', format1],
+    [`${LIMITS.bodyJson} characters as JSON`, sized(LIMITS.bodyJson)],
+  ])('accepts %s', (_name, json) => {
+    expect(v.is(storedDocument, json)).toBe(true);
+  });
+
+  it.each([
+    [`${LIMITS.bodyJson + 1} characters as JSON`, sized(LIMITS.bodyJson + 1)],
+    ['blocks that are no list', { format: 1, blocks: { kept } }],
+    ['an id outside the pattern', { format: 1, blocks: [{ ...kept, id: 'a b' }] }],
+    ['an unknown block key', { format: 1, blocks: [{ ...kept, title: 'a' }] }],
+    [
+      'a slot child with slots',
+      {
+        format: 1,
+        blocks: [{ ...kept, type: 'quote', slots: { body: [{ ...kept, id: 'a', slots: {} }] } }],
+      },
+    ],
+  ])('refuses %s', (_name, json) => {
+    expect(v.is(storedDocument, json)).toBe(false);
+  });
+});

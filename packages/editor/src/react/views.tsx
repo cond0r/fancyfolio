@@ -1,4 +1,6 @@
+import type { heading } from '../core/heading.ts';
 import type {
+  AnyComponent,
   Block,
   HeadingProps,
   ImageProps,
@@ -6,7 +8,7 @@ import type {
   NoProps,
   TypedBlock,
 } from '../core/types.ts';
-import type { ViewProps } from './types.ts';
+import type { AnyViews, ViewProps, Views } from './types.ts';
 
 const headings = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'] as const;
 
@@ -66,3 +68,14 @@ export function Image({ props, fields }: ViewProps<TypedBlock<ImageProps, 'capti
     </figure>
   );
 }
+
+export function viewsOf<P extends readonly AnyComponent[]>(views: Views<P>): AnyViews;
+export function viewsOf(views: AnyViews): AnyViews {
+  return views;
+}
+
+export const builtins: AnyViews = {
+  ...viewsOf<readonly [typeof heading]>({ heading: Heading }),
+  paragraph: Paragraph,
+  raw: Raw,
+};

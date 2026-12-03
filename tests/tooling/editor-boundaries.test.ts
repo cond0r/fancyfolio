@@ -9,7 +9,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { basename, dirname, join } from 'node:path';
+import { basename, dirname, join, relative } from 'node:path';
 import { transformWithOxc } from 'vite';
 import { afterAll, describe, expect, it } from 'vitest';
 
@@ -385,6 +385,68 @@ describe('packages/editor/src/dom imports no React', () => {
     );
     expect(result.output).toContain('lint/style/noRestrictedImports');
     expect(result.status).not.toBe(0);
+  });
+});
+
+async function valueImports(entry: string) {
+  const files = new Set<string>();
+  const packages = new Set<string>();
+  const pending = [join(root, entry)];
+  for (let file = pending.pop(); file !== undefined; file = pending.pop()) {
+    if (files.has(file)) continue;
+    files.add(file);
+    const { code } = await transformWithOxc(readFileSync(file, 'utf8'), file);
+    for (const [, specifier = ''] of code.matchAll(/(?:from|import)\s*['"]([^'"]+)['"]/g)) {
+      if (specifier.startsWith('.')) pending.push(join(dirname(file), specifier));
+      else packages.add(specifier);
+    }
+  }
+  return { files: [...files].map((file) => relative(root, file)), packages: [...packages] };
+}
+
+describe('packages/editor/src/render imports no Jotai, DOM layer, editor or markdown', () => {
+  const module = 'packages/editor/src/render/render.tsx';
+  const message = 'The published renderer imports no Jotai, DOM layer, editor or markdown.';
+
+  it('passes React, the core and the shared views', () => {
+    const result = lintAt(
+      module,
+      "import { createElement } from 'react';\nimport { fromStored } from '../core/document.ts';\nimport { Code } from '../react/views.tsx';\n\nexport const used = [createElement, fromStored, Code];\n",
+    );
+    expect(result.output).not.toContain('lint/');
+    expect(result.status).toBe(0);
+  });
+
+  it.each(['jotai', '../react/editor.tsx'])('refuses %s', (specifier) => {
+    const result = lintAt(
+      module,
+      `import * as banned from '${specifier}';\n\nexport const value = banned;\n`,
+    );
+    expect(result.output).toContain('lint/style/noRestrictedImports');
+    expect(result.output).toContain(message);
+    expect(result.status).not.toBe(0);
+  });
+
+  it('reaches no Jotai, DOM layer, editor, markdown or client module through its imports', async () => {
+    const { files, packages } = await valueImports(module);
+    expect(files).toContain('packages/editor/src/core/document.ts');
+    expect(packages.filter((name) => /^(jotai|mdast|micromark|remark|unified)/.test(name))).toEqual(
+      [],
+    );
+    expect(files.filter((file) => /\/(dom|markdown)\/|\/react\/editor\.tsx$/.test(file))).toEqual(
+      [],
+    );
+    const client = /^\s*['"]use client['"]/;
+    expect(files.filter((file) => client.test(readFileSync(join(root, file), 'utf8')))).toEqual([]);
+  });
+});
+
+describe('packages/editor/src/core/document.ts', () => {
+  it('reaches no Jotai, React, DOM layer or markdown module through its imports', async () => {
+    const { files, packages } = await valueImports('packages/editor/src/core/document.ts');
+    const banned = /^(jotai|react|mdast|micromark|remark|unified)/;
+    expect(packages.filter((name) => banned.test(name))).toEqual([]);
+    expect(files.filter((file) => /\/(dom|react|markdown)\/|dialect\.ts$/.test(file))).toEqual([]);
   });
 });
 

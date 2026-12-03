@@ -12,6 +12,7 @@
     "./portfolio": "./src/portfolio.ts",
     "./testing": "./test/convergence.ts",
     "./react": "./src/react/editor.tsx",
+    "./render": "./src/render/render.tsx",
     "./chrome.css": "./src/chrome.css",
     "./palette.css": "./src/palette.css"
   },
@@ -41,8 +42,10 @@
   "devDependencies": {
     "@types/mdast": "^4.0.4",
     "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
     "micromark-util-types": "^2.0.3",
     "react": "^19.3.0",
+    "react-dom": "^19.3.0",
     "rehype-stringify": "^10.0.1",
     "remark-rehype": "^11.1.2"
   }

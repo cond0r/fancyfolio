@@ -34,12 +34,17 @@ export default defineConfig({
         test: {
           name: 'editor',
           root: 'packages/editor',
-          include: ['test/**/*.test.ts'],
+          include: ['test/**/*.test.{ts,tsx}'],
           css: { include: [/palette\.css/] },
         },
       },
       {
-        test: { name: 'web', root: 'apps/web', include: ['test/**/*.test.ts'], env: revalidateEnv },
+        test: {
+          name: 'web',
+          root: 'apps/web',
+          include: ['test/**/*.test.{ts,tsx}'],
+          env: revalidateEnv,
+        },
       },
       {
         test: {

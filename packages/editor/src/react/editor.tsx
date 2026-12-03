@@ -2,7 +2,6 @@
 
 import { useAtomValue } from 'jotai/react';
 import { type ComponentType, useCallback, useEffect, useMemo, useState } from 'react';
-import type { heading } from '../core/heading.ts';
 import { registryOf } from '../core/registry.ts';
 import { createEditor } from '../core/store.ts';
 import type {
@@ -32,16 +31,10 @@ import type {
   ReactEditorOptions,
   SurfaceProps,
   ViewMap,
-  Views,
 } from './types.ts';
-import { Heading, Paragraph, Raw } from './views.tsx';
+import { builtins } from './views.tsx';
 
 export { Code, Divider, Image, ListItem, Quote } from './views.tsx';
-
-function viewsOf<P extends readonly AnyComponent[]>(views: Views<P>): AnyViews;
-function viewsOf(views: AnyViews): AnyViews {
-  return views;
-}
 
 const messages: { readonly [S in SaveState]: string } = {
   idle: '',
@@ -55,12 +48,6 @@ function Status({ editor }: { readonly editor: Editor }) {
   const state = useAtomValue(editor.saveState, { store: editor.store });
   return <output aria-live="polite">{messages[state]}</output>;
 }
-
-const builtins: AnyViews = {
-  ...viewsOf<readonly [typeof heading]>({ heading: Heading }),
-  paragraph: Paragraph,
-  raw: Raw,
-};
 
 const texts: Insert<readonly []> = [
   { type: 'paragraph', props: {}, label: 'Text' },

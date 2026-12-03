@@ -1,4 +1,4 @@
-import { marksIn, typedMarks } from '../core/marks.ts';
+import { markData, markRuns, marksIn, markTags, typedMarks } from '../core/marks.ts';
 import { sameJson } from '../core/model.ts';
 import { placeOf } from '../core/tree.ts';
 import type {
@@ -9,6 +9,7 @@ import type {
   DocView,
   Editor,
   Mark,
+  MarkRun,
   MarkType,
   Selection,
   TextSelection,
@@ -58,26 +59,6 @@ const shiftedKeys = new Map<string, MarkType>([
   ['h', 'highlight'],
 ]);
 
-const nesting: readonly MarkType[] = [
-  'link',
-  'color',
-  'bold',
-  'italic',
-  'strike',
-  'highlight',
-  'code',
-];
-
-const tags = {
-  link: 'span',
-  bold: 'strong',
-  italic: 'em',
-  strike: 's',
-  code: 'code',
-  highlight: 'mark',
-  color: 'span',
-} as const satisfies Record<MarkType, string>;
-
 function blockIn(editor: Editor, blockId: BlockId): Block | undefined {
   const block = editor.blocks.get(blockId);
   return block === undefined ? undefined : editor.store.get(block);
@@ -106,6 +87,25 @@ function pendingMarks(
   return [...kept, ...added];
 }
 
+function appendRuns(
+  document: Document,
+  parent: ParentNode,
+  runs: readonly (MarkRun | string)[],
+): void {
+  for (const run of runs) {
+    if (typeof run === 'string') {
+      parent.append(run);
+      continue;
+    }
+    const element = document.createElement(markTags[run.mark.type]);
+    for (const [name, value] of Object.entries(markData(run.mark))) {
+      element.setAttribute(name, value);
+    }
+    appendRuns(document, element, run.children);
+    parent.append(element);
+  }
+}
+
 const shown = new WeakMap<HTMLElement, readonly [string, readonly Mark[]]>();
 
 function renderField(field: HTMLElement, block: Block | undefined, name: string): void {
@@ -116,27 +116,7 @@ function renderField(field: HTMLElement, block: Block | undefined, name: string)
   shown.set(field, [text, marks]);
   const document = field.ownerDocument;
   const top = document.createDocumentFragment();
-  const cuts = [...new Set([0, text.length, ...marks.flatMap(({ from, to }) => [from, to])])];
-  cuts.sort((a, b) => a - b);
-  let open: { mark: Mark; element: HTMLElement }[] = [];
-  let from = 0;
-  for (const to of cuts.slice(1)) {
-    const wanted = nesting.flatMap((type) =>
-      marks.filter((mark) => mark.type === type && mark.from <= from && to <= mark.to),
-    );
-    let depth = 0;
-    while (depth < open.length && open[depth]?.mark === wanted[depth]) depth += 1;
-    open = open.slice(0, depth);
-    for (const mark of wanted.slice(depth)) {
-      const element = document.createElement(tags[mark.type]);
-      if (mark.type === 'link') element.dataset.ffLink = '';
-      if (mark.color !== undefined) element.dataset.ffColor = mark.color;
-      (open.at(-1)?.element ?? top).append(element);
-      open.push({ mark, element });
-    }
-    (open.at(-1)?.element ?? top).append(text.slice(from, to));
-    from = to;
-  }
+  appendRuns(document, top, markRuns(text, marks));
   if (text === '' || text.endsWith('\n')) top.append(document.createElement('br'));
   field.replaceChildren(top);
 }

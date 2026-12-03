@@ -1,5 +1,5 @@
 import { isColor } from '../colors.ts';
-import type { Block, Fail, Mark, MarkType, Registered, Registry, Span } from './types.ts';
+import type { Block, Fail, Mark, MarkRun, MarkType, Registered, Registry, Span } from './types.ts';
 
 const order: readonly string[] = [
   'bold',
@@ -10,6 +10,58 @@ const order: readonly string[] = [
   'highlight',
   'color',
 ] satisfies readonly MarkType[];
+
+const nesting: readonly MarkType[] = [
+  'link',
+  'color',
+  'bold',
+  'italic',
+  'strike',
+  'highlight',
+  'code',
+];
+
+export const markTags = {
+  link: 'span',
+  bold: 'strong',
+  italic: 'em',
+  strike: 's',
+  code: 'code',
+  highlight: 'mark',
+  color: 'span',
+} as const satisfies Record<MarkType, string>;
+
+export function markData(mark: Mark): { readonly [name: string]: string } {
+  return {
+    ...(mark.type === 'link' && { 'data-ff-link': '' }),
+    ...(mark.color !== undefined && { 'data-ff-color': mark.color }),
+  };
+}
+
+export function markRuns(text: string, marks: readonly Mark[]): readonly (MarkRun | string)[] {
+  const top: (MarkRun | string)[] = [];
+  const cuts = [...new Set([0, text.length, ...marks.flatMap(({ from, to }) => [from, to])])];
+  cuts.sort((a, b) => a - b);
+  let open: { readonly mark: Mark; readonly children: (MarkRun | string)[] }[] = [];
+  let from = 0;
+  for (const to of cuts.slice(1)) {
+    const wanted = nesting.flatMap((type) =>
+      marks.filter((mark) => mark.type === type && mark.from <= from && to <= mark.to),
+    );
+    let depth = 0;
+    while (depth < open.length && open[depth]?.mark === wanted[depth]) depth += 1;
+    open = open.slice(0, depth);
+    for (const mark of wanted.slice(depth)) {
+      const children: (MarkRun | string)[] = [];
+      const run = { mark, children };
+      (open.at(-1)?.children ?? top).push(run);
+      open.push(run);
+    }
+    (open.at(-1)?.children ?? top).push(text.slice(from, to));
+    from = to;
+  }
+  return top;
+}
 
 export function isMarkType(type: string): type is MarkType {
   return order.includes(type);

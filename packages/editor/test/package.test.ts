@@ -28,25 +28,25 @@ describe('the package root', () => {
       'containerDirective',
       'createEditor',
       'divider',
+      'fromMarkdown',
       'image',
       'leafDirective',
       'list',
-      'load',
       'mapThrough',
       'placeOf',
       'quote',
-      'save',
+      'toMarkdown',
     ]);
-    const { apply, createEditor, load, save } = editor;
+    const { apply, createEditor, fromMarkdown, toMarkdown } = editor;
     const body = '# Title\n\nMeet at 10:30, Status:done\n';
     expect(createEditor(body, { now: () => 0, newId: counter() }).markdown()).toEqual({
       ok: true,
       markdown: body,
     });
-    const doc = load('a\n', counter());
+    const doc = fromMarkdown('a\n', { newId: counter() });
     const [id = ''] = doc.ids;
     const op = { kind: 'insertText', blockId: id, field: 'text', offset: 1, text: 'b' } as const;
-    expect(save(apply(doc, op).doc)).toEqual({
+    expect(toMarkdown(apply(doc, op).doc)).toEqual({
       ok: true,
       markdown: 'ab\n',
     });

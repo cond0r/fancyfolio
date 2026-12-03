@@ -7,4 +7,4 @@ export { quote } from './core/quote.ts';
 export { createEditor } from './core/store.ts';
 export { placeOf } from './core/tree.ts';
 export { containerDirective, leafDirective } from './markdown/directive.ts';
-export { load, save } from './markdown/markdown.ts';
+export { fromMarkdown, toMarkdown } from './markdown/markdown.ts';

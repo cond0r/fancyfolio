@@ -1,4 +1,4 @@
-import { load, save } from '@fancyfolio/editor/markdown';
+import { fromMarkdown, toMarkdown } from '@fancyfolio/editor/markdown';
 import type { Nodes, Root, RootContent } from 'mdast';
 import rehypeStringify from 'rehype-stringify';
 import remarkParse from 'remark-parse';
@@ -56,11 +56,11 @@ function shape(blocks: readonly Block[]) {
 const newId = counter();
 
 function loaded(markdown: string): Doc {
-  return load(markdown, newId);
+  return fromMarkdown(markdown, { newId });
 }
 
 function output(doc: Doc): string {
-  const result = save(doc);
+  const result = toMarkdown(doc);
   if (!result.ok) throw new Error(`save refused: ${JSON.stringify(result)}`);
   return result.markdown;
 }
@@ -170,10 +170,12 @@ describe('markdown in and out', () => {
   );
 
   it.each(unmodelled)('loads %s as one raw block holding its source', (_name, body) => {
-    const blocks = snapshot(load(body, newId, linking));
+    const blocks = snapshot(fromMarkdown(body, { newId, registry: linking }));
     const texts = blocks.filter((block) => block.type === 'raw').map((block) => block.fields.text);
     expect(texts.join('\n\n')).toBe(body);
-    expect(save(load(body, newId, linking), linking)).toEqual({ ok: true, markdown: body });
+    expect(
+      toMarkdown(fromMarkdown(body, { newId, registry: linking }), { registry: linking }),
+    ).toEqual({ ok: true, markdown: body });
   });
 
   it('loads a link as raw source when no safeHref is given', () => {
@@ -231,14 +233,14 @@ describe('markdown in and out', () => {
     ['an empty id for a guarded body', `${'- '.repeat(51)}x\n`, () => ''],
     ['an empty id for an empty body', '', () => ''],
   ])('refuses to load when newId returns %s', (_name, body, ids) => {
-    expect(() => load(body, ids)).toThrow(RangeError);
+    expect(() => fromMarkdown(body, { newId: ids })).toThrow(RangeError);
   });
 
   it.each([
     ['a NUL character', 'a\0b\n'],
     ['a lone surrogate', '| a |\n| - |\n| \ud800 |\n'],
   ])('refuses to load a body with %s', (_name, body) => {
-    expect(() => load(body, newId)).toThrow(RangeError);
+    expect(() => fromMarkdown(body, { newId })).toThrow(RangeError);
   });
 
   it('loads a guarded body as one raw block holding the whole source', () => {
@@ -277,9 +279,9 @@ describe('text blocks read back exactly', () => {
 
 describe('inline marks', () => {
   function written(markdown: string): string {
-    const doc = load(markdown, newId, linking);
+    const doc = fromMarkdown(markdown, { newId, registry: linking });
     expect(snapshot(doc).filter((block) => block.type === 'raw')).toEqual([]);
-    const result = save({ ...doc, sources: new Map() }, linking);
+    const result = toMarkdown({ ...doc, sources: new Map() }, { registry: linking });
     return result.ok ? result.markdown : JSON.stringify(result);
   }
 
@@ -330,8 +332,10 @@ describe('inline marks', () => {
     const doc = docOf([
       { ...para(text), id: 'p', ...(marks.length > 0 && { marks: { text: marks } }) },
     ]);
-    expect(save(doc, linking)).toEqual({ ok: true, markdown });
-    expect(shape(snapshot(load(markdown, newId, linking)))).toEqual(shape(snapshot(doc)));
+    expect(toMarkdown(doc, { registry: linking })).toEqual({ ok: true, markdown });
+    expect(shape(snapshot(fromMarkdown(markdown, { newId, registry: linking })))).toEqual(
+      shape(snapshot(doc)),
+    );
   });
 
   it.each(seeds)('saves random marked text blocks so they reload equal (seed %i)', (seed) => {
@@ -363,10 +367,10 @@ describe('inline marks', () => {
           if (!(error instanceof RangeError)) throw error;
         }
       }
-      const result = save(doc, linking);
+      const result = toMarkdown(doc, { registry: linking });
       const where = `seed ${seed} run ${run} ${JSON.stringify(snapshot(doc))}`;
       expect(result.ok, `${where} ${JSON.stringify(result)}`).toBe(true);
-      const reloaded = load(result.ok ? result.markdown : '', newId, linking);
+      const reloaded = fromMarkdown(result.ok ? result.markdown : '', { newId, registry: linking });
       expect(shape(snapshot(reloaded)), where).toEqual(shape(snapshot(doc)));
     }
   });
@@ -459,7 +463,7 @@ describe('random bodies', () => {
           randomOp(doc, random, () => `n${next++}`, modelled, true),
         ).doc;
       }
-      const result = save(doc);
+      const result = toMarkdown(doc);
       if (!result.ok) continue;
       const where = `seed ${seed} run ${run} ${JSON.stringify(result.markdown)}`;
       expectReadsAs(result.markdown, doc, where, nodes);
@@ -638,7 +642,7 @@ describe('an edit changes only the block it touches', () => {
   it('refuses to save a list that would take in the code below an emptied paragraph', () => {
     const doc = emptied('- step one\n\nNote\n\n    <img src=x onerror=alert(1)>\n', 1);
     const before = snapshot(doc);
-    expect(save(doc)).toEqual({ ok: false, reason: 'misread', blockId: doc.ids[2] });
+    expect(toMarkdown(doc)).toEqual({ ok: false, reason: 'misread', blockId: doc.ids[2] });
     expect(snapshot(doc)).toEqual(before);
   });
 
@@ -664,7 +668,7 @@ describe('an edit changes only the block it touches', () => {
     ],
   ])('refuses or keeps every block after %s', (name, doc) => {
     const before = snapshot(doc);
-    const result = save(doc);
+    const result = toMarkdown(doc);
     if (result.ok) expectReadsAs(result.markdown, doc, name);
     else expect(result.reason).toBe('misread');
     expect(snapshot(doc)).toEqual(before);
@@ -682,7 +686,7 @@ describe('an edit changes only the block it touches', () => {
     const emptiedDoc = emptied(body, index);
     const blockId = emptiedDoc.ids[index] as string;
     const doc = apply(emptiedDoc, { kind: 'mergeBlocks', blockId }).doc;
-    const result = save(doc);
+    const result = toMarkdown(doc);
     expect(result, name).toEqual({ ok: true, markdown: expect.any(String) });
     if (result.ok) expectReadsAs(result.markdown, doc, name);
   });
@@ -700,7 +704,7 @@ describe('an edit changes only the block it touches', () => {
     ['a fence open inside an open container', 'Intro\n\n:::callout\n```\ncode\n'],
   ])('refuses a paragraph typed after %s, naming it', (_name, body) => {
     const doc = typedAfter(body, '<img src=x onerror=alert(1)>');
-    expect(save(doc)).toEqual({ ok: false, reason: 'misread', blockId: 'typed' });
+    expect(toMarkdown(doc)).toEqual({ ok: false, reason: 'misread', blockId: 'typed' });
   });
 
   it('refuses an edit that makes the body trip a parser limit', () => {
@@ -708,7 +712,7 @@ describe('an edit changes only the block it touches', () => {
       { id: 'q', ...raw(`${'> '.repeat(150)}a`) },
       { id: 'p', ...para('edited') },
     ]);
-    expect(save(doc)).toEqual({ ok: false, reason: 'guard' });
+    expect(toMarkdown(doc)).toEqual({ ok: false, reason: 'guard' });
   });
 
   it('writes the loaded bytes again once an edit, a split or a level change is undone', () => {
@@ -856,9 +860,9 @@ describe('directive blocks', () => {
     }),
   };
   const registry = registryOf([callout, metric, stat]);
-  const loadedWith = (markdown: string) => load(markdown, newId, registry, codecs);
+  const loadedWith = (markdown: string) => fromMarkdown(markdown, { newId, registry, codecs });
   function savedWith(doc: Doc): string {
-    const result = save(doc, registry, codecs);
+    const result = toMarkdown(doc, { registry, codecs });
     if (!result.ok) throw new Error(`save refused: ${JSON.stringify(result)}`);
     return result.markdown;
   }
@@ -1016,12 +1020,12 @@ describe('metric fields hold marked markdown in their attributes', () => {
     );
 
   function savedAndReloaded(doc: Doc): string {
-    const result = save(doc, registry, codecs);
+    const result = toMarkdown(doc, { registry, codecs });
     expect(result.ok, JSON.stringify(result)).toBe(true);
     const markdown = result.ok ? result.markdown : '';
-    const reloaded = load(markdown, newId, registry, codecs);
+    const reloaded = fromMarkdown(markdown, { newId, registry, codecs });
     expect(shape(snapshot(reloaded))).toEqual(shape(snapshot(doc)));
-    expect(save({ ...reloaded, sources: new Map() }, registry, codecs)).toEqual({
+    expect(toMarkdown({ ...reloaded, sources: new Map() }, { registry, codecs })).toEqual({
       ok: true,
       markdown,
     });
@@ -1107,10 +1111,10 @@ describe('metric fields hold marked markdown in their attributes', () => {
     'loads a metric with %s, saves it verbatim and edited in the new form',
     (attributes, value, marks, edited) => {
       const body = `::metric{${attributes}}\n`;
-      const doc = load(body, newId, registry, codecs);
+      const doc = fromMarkdown(body, { newId, registry, codecs });
       const fields = doc.blocks.get(doc.ids[0] ?? '')?.fields;
       expect(shape(snapshot(doc))).toEqual(shape([block(value, fields?.label ?? '', marks)]));
-      expect(save(doc, registry, codecs)).toEqual({ ok: true, markdown: body });
+      expect(toMarkdown(doc, { registry, codecs })).toEqual({ ok: true, markdown: body });
       const op: Op = {
         kind: 'insertText',
         blockId: doc.ids[0] ?? '',
@@ -1133,16 +1137,16 @@ describe('metric fields hold marked markdown in their attributes', () => {
     'value="1" tone="up"',
   ])('loads a metric with %s as raw source saved verbatim', (attributes) => {
     const body = `::metric{${attributes}}\n`;
-    const doc = load(body, newId, registry, codecs);
+    const doc = fromMarkdown(body, { newId, registry, codecs });
     expect(shape(snapshot(doc))).toEqual([raw(body.trimEnd())]);
-    expect(save(doc, registry, codecs)).toEqual({ ok: true, markdown: body });
+    expect(toMarkdown(doc, { registry, codecs })).toEqual({ ok: true, markdown: body });
   });
 
   it('ends every nested attribute parse of 60 metrics holding fences in the guard outcome', () => {
     const fences = (count: number) => ':::a\n'.repeat(count);
     const encoded = (text: string) => text.replaceAll('\n', '&#10;');
     const line = `::metric{value="${encoded(fences(10))}x" label="${encoded(fences(11))}"}\n`;
-    const doc = load(line.repeat(60), newId, registry, codecs);
+    const doc = fromMarkdown(line.repeat(60), { newId, registry, codecs });
     expect(shape(snapshot(doc))).toEqual(
       shape(Array.from({ length: 60 }, () => block(`${fences(10)}x`, fences(11)))),
     );

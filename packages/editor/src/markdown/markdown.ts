@@ -27,7 +27,15 @@ import type {
 } from '../core/types.ts';
 import { parseMarkdown, stringifyMarkdown } from '../dialect.ts';
 import { codecs } from './codecs.ts';
-import type { AnyCodec, AnyCodecs, Codec, Coded, RunCodec } from './types.ts';
+import type {
+  AnyCodec,
+  AnyCodecs,
+  Codec,
+  Coded,
+  FromMarkdown,
+  RunCodec,
+  ToMarkdown,
+} from './types.ts';
 
 export { codecs } from './codecs.ts';
 
@@ -266,11 +274,9 @@ function coded(registry: Registry, given: AnyCodecs): Coded {
   return { ...registry, codecs: byType, matches };
 }
 
-export function load(
+export function fromMarkdown(
   markdown: string,
-  newId: () => BlockId,
-  registry: Registry = builtins,
-  given: AnyCodecs = {},
+  { registry = builtins, codecs: given = {}, newId }: FromMarkdown,
 ): Doc {
   return loaded(markdown, newId, coded(registry, given));
 }
@@ -718,7 +724,10 @@ function verdict(
   return unread.size === 0 ? { ok: true, markdown } : { ok: false, reason: 'unread', ids: unread };
 }
 
-export function save(doc: Doc, registry: Registry = builtins, given: AnyCodecs = {}): SaveResult {
+export function toMarkdown(
+  doc: Doc,
+  { registry = builtins, codecs: given = {} }: ToMarkdown = {},
+): SaveResult {
   return saved(doc, coded(registry, given));
 }
 

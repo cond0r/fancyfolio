@@ -4,7 +4,7 @@ import { registryOf } from '../src/core/registry.ts';
 import { createEditor } from '../src/core/store.ts';
 import type { Block, Doc, Op, RemoteOp } from '../src/core/types.ts';
 import { imagePicks } from '../src/dom/image.ts';
-import { load, save } from '../src/markdown/markdown.ts';
+import { fromMarkdown, toMarkdown } from '../src/markdown/markdown.ts';
 import { callout, counter, hostCodecs, seeded, seeds } from './generate.ts';
 
 const shot = '/uploads/shot.png';
@@ -20,7 +20,7 @@ function shape(doc: Doc) {
 }
 
 function saved(doc: Doc): string {
-  const result = save(doc, registry, hostCodecs);
+  const result = toMarkdown(doc, { registry, codecs: hostCodecs });
   if (!result.ok) throw new Error(`save refused: ${JSON.stringify(result)}`);
   return result.markdown;
 }
@@ -43,12 +43,14 @@ describe('an image in markdown', () => {
       [{ type: 'callout', props: { tone: 'info' }, fields: {}, body: [pictured(shot, '', 'Alt')] }],
     ],
   ])('%s loads as a block, saves unchanged and rewritten reloads equal', (_, body, blocks) => {
-    const doc = load(body, counter(), registry, hostCodecs);
+    const doc = fromMarkdown(body, { newId: counter(), registry, codecs: hostCodecs });
     expect(shape(doc)).toEqual(blocks);
     expect(saved(doc)).toBe(body);
     const canonical = saved({ ...doc, sources: new Map() });
     expect(canonical).toBe(body);
-    expect(shape(load(canonical, counter(), registry, hostCodecs))).toEqual(blocks);
+    expect(
+      shape(fromMarkdown(canonical, { newId: counter(), registry, codecs: hostCodecs })),
+    ).toEqual(blocks);
   });
 
   it.each(seeds)('with any alt and caption reloads equal (seed %i)', (seed) => {
@@ -62,13 +64,19 @@ describe('an image in markdown', () => {
       const empty =
         block.props.src === '' && block.fields.caption === '' && block.fields.alt === '';
       const markdown = saved(doc);
-      const reloaded = empty ? markdown : shape(load(markdown, counter(), registry, hostCodecs));
+      const reloaded = empty
+        ? markdown
+        : shape(fromMarkdown(markdown, { newId: counter(), registry, codecs: hostCodecs }));
       expect(reloaded, markdown).toEqual(empty ? '' : shape(doc));
     }
   });
 
   it('writes nothing with no source and empty fields', () => {
-    const doc = load('Before\n\n![Alt]()\n\nAfter\n', counter(), registry, hostCodecs);
+    const doc = fromMarkdown('Before\n\n![Alt]()\n\nAfter\n', {
+      newId: counter(),
+      registry,
+      codecs: hostCodecs,
+    });
     const emptied = new Map(doc.blocks).set('b1', { id: 'b1', ...pictured('', '', '') });
     expect(saved({ ...doc, blocks: emptied })).toBe('Before\n\nAfter\n');
   });
@@ -84,9 +92,12 @@ describe('an image in markdown', () => {
     ['a reference image', `![x][shot]\n\n[shot]: ${shot}\n`],
     ['a linked image', `[![x](${shot})](https://example.com)\n`],
   ])('loads %s as raw source and saves it verbatim', (_, body, reading = registry) => {
-    const doc = load(body, counter(), reading, hostCodecs);
+    const doc = fromMarkdown(body, { newId: counter(), registry: reading, codecs: hostCodecs });
     expect(new Set(doc.ids.map((id) => doc.blocks.get(id)?.type))).toEqual(new Set(['raw']));
-    expect(save(doc, reading, hostCodecs)).toEqual({ ok: true, markdown: body });
+    expect(toMarkdown(doc, { registry: reading, codecs: hostCodecs })).toEqual({
+      ok: true,
+      markdown: body,
+    });
   });
 });
 

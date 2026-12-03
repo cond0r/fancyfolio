@@ -2,6 +2,7 @@ import type { BlockContent, DefinitionContent, PhrasingContent, RootContent } fr
 import type {
   AnyComponent,
   Block,
+  BlockId,
   FieldOf,
   Mark,
   PropsOf,
@@ -63,6 +64,10 @@ export type Codecs<P extends readonly AnyComponent[]> = {
 export type AnyCodecs = { readonly [type: string]: AnyCodec };
 
 export type CodecOptions = { readonly codecs?: AnyCodecs };
+
+export type ToMarkdown = { readonly registry?: Registry; readonly codecs?: AnyCodecs };
+
+export type FromMarkdown = ToMarkdown & { readonly newId: () => BlockId };
 
 export type Coded = Registry & {
   readonly codecs: ReadonlyMap<string, AnyCodec>;

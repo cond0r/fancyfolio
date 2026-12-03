@@ -4,7 +4,7 @@ import { list } from '../src/core/list.ts';
 import { docOf } from '../src/core/model.ts';
 import { apply } from '../src/core/ops.ts';
 import { registryOf } from '../src/core/registry.ts';
-import { load, save } from '../src/markdown/markdown.ts';
+import { fromMarkdown, toMarkdown } from '../src/markdown/markdown.ts';
 import { counter } from './generate.ts';
 
 const calls = vi.hoisted(() => ({ parse: 0, stringify: 0 }));
@@ -33,15 +33,15 @@ describe('the cost of a save', () => {
   });
 
   it('writes an unedited body back without serializing or parsing it again', () => {
-    const doc = load(body, counter());
+    const doc = fromMarkdown(body, { newId: counter() });
     calls.parse = 0;
-    expect(save(doc)).toEqual({ ok: true, markdown: body });
-    expect(save(doc)).toEqual({ ok: true, markdown: body });
+    expect(toMarkdown(doc)).toEqual({ ok: true, markdown: body });
+    expect(toMarkdown(doc)).toEqual({ ok: true, markdown: body });
     expect(calls).toEqual({ parse: 0, stringify: 0 });
   });
 
   it('serializes only the edited block and parses the body once per save', () => {
-    const doc = load(body, counter());
+    const doc = fromMarkdown(body, { newId: counter() });
     const id = doc.ids[3] as string;
     const edited = apply(doc, {
       kind: 'insertText',
@@ -51,12 +51,12 @@ describe('the cost of a save', () => {
       text: 'x',
     }).doc;
     calls.parse = 0;
-    expect(save(edited)).toEqual({
+    expect(toMarkdown(edited)).toEqual({
       ok: true,
       markdown: body.replace('## Heading 1', '## xHeading 1'),
     });
     expect(calls).toEqual({ parse: 2, stringify: 1 });
-    save(edited);
+    toMarkdown(edited);
     expect(calls).toEqual({ parse: 3, stringify: 1 });
   });
 
@@ -64,14 +64,14 @@ describe('the cost of a save', () => {
     const registry = registryOf([list]);
     const callsFor = (line: string, length: number) => {
       const blocks = Math.floor(length / line.length);
-      const doc = load(line.repeat(blocks), counter(), registry);
+      const doc = fromMarkdown(line.repeat(blocks), { newId: counter(), registry });
       expect(doc.ids).toHaveLength(blocks);
       const blockId = doc.ids[1] as string;
       const op = { kind: 'insertText', blockId, field: 'text', offset: 0, text: 'x' } as const;
       const edited = apply(doc, op, registry).doc;
       calls.parse = 0;
       calls.stringify = 0;
-      expect(save(edited, registry).ok).toBe(true);
+      expect(toMarkdown(edited, { registry }).ok).toBe(true);
       return calls.parse + calls.stringify;
     };
     const growth = (line: string) => callsFor(line, 20_000) - callsFor(line, 10_000);
@@ -88,7 +88,7 @@ describe('the cost of a save', () => {
       { id: 'p', type: 'paragraph', props: {}, fields: { text: 'typed' } },
     ]);
     calls.parse = 0;
-    const result = save(doc);
+    const result = toMarkdown(doc);
     expect(calls.parse).toBeLessThanOrEqual(2);
     expect(result.ok).toBe(false);
   });

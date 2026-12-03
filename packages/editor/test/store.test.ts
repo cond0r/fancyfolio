@@ -16,7 +16,7 @@ import type {
   Stored,
 } from '../src/core/types.ts';
 import { codecs } from '../src/markdown/codecs.ts';
-import { load } from '../src/markdown/markdown.ts';
+import { fromMarkdown } from '../src/markdown/markdown.ts';
 import { textNodes } from '../src/markdown/mdast.ts';
 import type { AnyCodec, AnyCodecs, Codec } from '../src/markdown/types.ts';
 import { join, room } from './collab.ts';
@@ -118,7 +118,11 @@ describe('the editor store', () => {
 
   it('starts from a Doc with its block ids', () => {
     const page = 'Intro\n\n:::callout{tone="info"}\nInside\n:::\n';
-    const doc = load(page, counter('r'), registryOf([callout]), hostCodecs);
+    const doc = fromMarkdown(page, {
+      newId: counter('r'),
+      registry: registryOf([callout]),
+      codecs: hostCodecs,
+    });
     const options = { now: () => 0, newId: counter(), components: [callout], codecs: hostCodecs };
     const editor = createEditor(doc, options);
     expect(editor.doc().ids).toEqual(['r0', 'r1']);

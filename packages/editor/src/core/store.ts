@@ -1,6 +1,6 @@
 import { atom, createStore, type PrimitiveAtom } from 'jotai/vanilla';
 import { selectAtom } from 'jotai/vanilla/utils';
-import { load, save } from '../markdown/markdown.ts';
+import { fromMarkdown, toMarkdown } from '../markdown/markdown.ts';
 import type { CodecOptions } from '../markdown/types.ts';
 import { inserts, lowered, neighbours, presenceAfter, remapped } from './collab.ts';
 import { caretIn, run } from './commands.ts';
@@ -35,7 +35,9 @@ export function createEditor(source: string | Doc, options: EditorOptions & Code
   const registry = registryOf(options.components ?? [], options.safeHref);
   const store = createStore();
   const initial =
-    typeof source === 'string' ? load(source, options.newId, registry, options.codecs) : empty;
+    typeof source === 'string'
+      ? fromMarkdown(source, { registry, codecs: options.codecs, newId: options.newId })
+      : empty;
   const ids = atom(initial.ids);
   const blocks = new Map<BlockId, PrimitiveAtom<Block>>();
   for (const [id, block] of initial.blocks) blocks.set(id, atom(block));
@@ -229,7 +231,7 @@ export function createEditor(source: string | Doc, options: EditorOptions & Code
     return { ids: order, blocks: all, sources: initial.sources };
   }
 
-  const check = () => save(doc(), registry, options.codecs);
+  const check = () => toMarkdown(doc(), { registry, codecs: options.codecs });
 
   function persist(): Promise<SaveOutcome> {
     if (pending !== undefined) return pending;

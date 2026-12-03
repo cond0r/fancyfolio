@@ -3,7 +3,7 @@ import { apply } from '../src/core/ops.ts';
 import { registryOf } from '../src/core/registry.ts';
 import { createEditor } from '../src/core/store.ts';
 import type { AnyComponent, Block, Doc, Editor, Op } from '../src/core/types.ts';
-import { load, save } from '../src/markdown/markdown.ts';
+import { fromMarkdown, toMarkdown } from '../src/markdown/markdown.ts';
 import { callout, counter, hostCodecs, metric, seeded, seeds, snapshot } from './generate.ts';
 
 const page = 'Before.\n\n:::callout{tone="info"}\nFirst\n\nSecond\n:::\n\nAfter.\n';
@@ -304,14 +304,17 @@ describe('blocks in a slot', () => {
     const registry = registryOf([callout, metric]);
     const kinds = ['Text', ':::callout{tone="info"}\nOne\n\nTwo\n:::', '::metric{value="1"}'];
     const body = Array.from({ length: 1 + random.int(6) }, () => random.pick(kinds)).join('\n\n');
-    let doc = load(body, counter(), registry, codecs);
+    let doc = fromMarkdown(body, { newId: counter(), registry, codecs });
     for (const blockId of doc.ids.flatMap((id) => doc.blocks.get(id)?.slots?.body ?? [])) {
       doc = apply(doc, { kind: 'removeBlock', blockId }, registry).doc;
     }
-    const result = save(doc, registry, codecs);
+    const result = toMarkdown(doc, { registry, codecs });
     if (!result.ok) throw new Error(`${body} save refused: ${JSON.stringify(result)}`);
     const shape = (each: Doc) => snapshot(each).map(({ id, ...rest }) => rest);
-    expect(shape(load(result.markdown, counter(), registry, codecs)), body).toEqual(shape(doc));
+    expect(
+      shape(fromMarkdown(result.markdown, { newId: counter(), registry, codecs })),
+      body,
+    ).toEqual(shape(doc));
   });
 });
 

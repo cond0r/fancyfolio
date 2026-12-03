@@ -12,7 +12,7 @@ import type {
   SafeHref,
   Span,
 } from '../src/core/types.ts';
-import { load, save } from '../src/markdown/markdown.ts';
+import { fromMarkdown, toMarkdown } from '../src/markdown/markdown.ts';
 import type { AnyCodecs } from '../src/markdown/types.ts';
 import { counter, hostCodecs } from './generate.ts';
 
@@ -167,7 +167,10 @@ function absorb(replica: Replica, { op, at }: Entry): RemoteOp[] {
 }
 
 function replicaOf(source: string | Doc, registry: Registry, codecs: AnyCodecs): Replica {
-  const loaded = typeof source === 'string' ? load(source, counter(), registry, codecs) : source;
+  const loaded =
+    typeof source === 'string'
+      ? fromMarkdown(source, { newId: counter(), registry, codecs })
+      : source;
   const doc = { ...loaded, sources: new Map() };
   const slots = [...doc.blocks.values()].flatMap((block) => Object.values(block.slots ?? {}));
   const ranked = [doc.ids, ...slots].flatMap((ids) =>
@@ -195,7 +198,7 @@ export function room(
       for (const entry of mapped) absorb(replica, entry);
       for (const inbox of inboxes) inbox.push({ client, entries: mapped });
     },
-    markdown: () => save(replica.doc, registry, codecs),
+    markdown: () => toMarkdown(replica.doc, { registry, codecs }),
     doc: () => replica.doc,
   };
 }

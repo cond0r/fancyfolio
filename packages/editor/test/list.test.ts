@@ -6,7 +6,7 @@ import { apply } from '../src/core/ops.ts';
 import { registryOf } from '../src/core/registry.ts';
 import { createEditor } from '../src/core/store.ts';
 import type { Block, BlockId, Doc, ListProps, Mark, Op, Parent } from '../src/core/types.ts';
-import { load, save } from '../src/markdown/markdown.ts';
+import { fromMarkdown, toMarkdown } from '../src/markdown/markdown.ts';
 import {
   callout,
   counter,
@@ -38,12 +38,13 @@ function shapeOf(doc: Doc, ids: readonly BlockId[] = doc.ids): object[] {
 }
 
 function saved(doc: Doc): string {
-  const result = save(doc, registry, hostCodecs);
+  const result = toMarkdown(doc, { registry, codecs: hostCodecs });
   if (!result.ok) throw new Error(`save refused: ${JSON.stringify(result)}`);
   return result.markdown;
 }
 
-const loaded = (markdown: string) => load(markdown, counter(), registry, hostCodecs);
+const loaded = (markdown: string) =>
+  fromMarkdown(markdown, { newId: counter(), registry, codecs: hostCodecs });
 
 describe('lists in markdown', () => {
   it.each<[string, string, readonly object[], string?]>([
@@ -282,7 +283,7 @@ describe('random runs next to raw lists and indented code', () => {
         expect(back.blocks, where).toEqual(doc.blocks);
         doc = after;
       }
-      const result = save(doc, registry, hostCodecs);
+      const result = toMarkdown(doc, { registry, codecs: hostCodecs });
       const where = `seed ${seed} round ${round} ${JSON.stringify(body)} ${JSON.stringify(shapeOf(doc))}`;
       expect(result.ok, `${where} ${JSON.stringify(result)}`).toBe(true);
       if (!result.ok) continue;

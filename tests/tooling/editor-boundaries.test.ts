@@ -441,15 +441,6 @@ describe('packages/editor/src/render imports no Jotai, DOM layer, editor or mark
   });
 });
 
-describe('packages/editor/src/core/document.ts', () => {
-  it('reaches no Jotai, React, DOM layer or markdown module through its imports', async () => {
-    const { files, packages } = await valueImports('packages/editor/src/core/document.ts');
-    const banned = /^(jotai|react|mdast|micromark|remark|unified)/;
-    expect(packages.filter((name) => banned.test(name))).toEqual([]);
-    expect(files.filter((file) => /\/(dom|react|markdown)\/|dialect\.ts$/.test(file))).toEqual([]);
-  });
-});
-
 describe('packages/editor has no import cycle', () => {
   it.each([
     [

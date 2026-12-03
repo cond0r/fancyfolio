@@ -8,7 +8,7 @@ import type {
   NoProps,
   TypedBlock,
 } from '../core/types.ts';
-import type { AnyViews, ViewProps, Views } from './types.ts';
+import type { AnyViews, Shipped, ViewProps, Views } from './types.ts';
 
 const headings = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'] as const;
 
@@ -78,4 +78,15 @@ export const builtins: AnyViews = {
   ...viewsOf<readonly [typeof heading]>({ heading: Heading }),
   paragraph: Paragraph,
   raw: Raw,
+};
+
+export const shipped: AnyViews = {
+  ...builtins,
+  ...viewsOf<Shipped>({
+    listItem: ListItem,
+    quote: Quote,
+    code: Code,
+    divider: Divider,
+    image: Image,
+  }),
 };

@@ -180,13 +180,13 @@ export type StoredInput = { readonly id: BlockId; readonly [key: string]: unknow
 
 export type StoredDocument = { readonly format: number; readonly blocks: readonly StoredBlock[] };
 
-export type Restored =
-  | { readonly ok: true; readonly doc: Doc }
-  | {
-      readonly ok: false;
-      readonly reason: 'format' | 'shape' | 'size' | 'invalid';
-      readonly blockIds: readonly BlockId[];
-    };
+export type Refused = {
+  readonly ok: false;
+  readonly reason: 'format' | 'shape' | 'size' | 'invalid';
+  readonly blockIds: readonly BlockId[];
+};
+
+export type Restored = { readonly ok: true; readonly doc: Doc } | Refused;
 
 export type Position = {
   readonly blockId: BlockId;

@@ -32,7 +32,7 @@ import type {
   SurfaceProps,
   ViewMap,
 } from './types.ts';
-import { builtins } from './views.tsx';
+import { shipped } from './views.tsx';
 
 export { Code, Divider, Image, ListItem, Quote } from './views.tsx';
 
@@ -131,7 +131,7 @@ export function createReactEditor({
   readonly codecs: AnyCodecs;
   readonly insert?: readonly Insertion[];
 }): ComponentType<EditorProps> {
-  const all: ViewMap = new Map(Object.entries({ ...builtins, ...views }));
+  const all: ViewMap = new Map(Object.entries({ ...shipped, ...views }));
   const registered = registryOf(components).components;
   const base = { now: Date.now, newId: () => crypto.randomUUID(), components, codecs };
   return function ReactEditor({

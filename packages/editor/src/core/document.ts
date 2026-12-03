@@ -8,6 +8,7 @@ import type {
   Doc,
   DocView,
   Parent,
+  Refused,
   Registry,
   Restored,
   StoredChild,
@@ -110,6 +111,38 @@ export function fromStored(json: unknown, registry: Registry, newId: () => Block
   if (blockIds.length > 0) return { ok: false, reason: 'invalid', blockIds };
   if (ids.length === 0) return { ok: true, doc: docOf([emptyParagraph(newId())]) };
   return { ok: true, doc: { ids, blocks, sources: new Map() } };
+}
+
+function without(list: unknown, ids: readonly BlockId[]): unknown {
+  if (!Array.isArray(list)) return list;
+  return list
+    .filter(
+      (block: unknown) =>
+        !(isRecord(block) && typeof block.id === 'string' && ids.includes(block.id)),
+    )
+    .map((block: unknown) => {
+      if (!isRecord(block) || !isRecord(block.slots)) return block;
+      const slots = Object.entries(block.slots).map(([slot, children]) => [
+        slot,
+        without(children, ids),
+      ]);
+      return { ...block, slots: Object.fromEntries(slots) };
+    });
+}
+
+export function remainderOf(
+  json: unknown,
+  refused: Refused,
+  registry: Registry,
+  newId: () => BlockId,
+): Doc | undefined {
+  if (refused.reason !== 'invalid' || !isRecord(json)) return undefined;
+  const rest = fromStored(
+    { ...json, blocks: without(json.blocks, refused.blockIds) },
+    registry,
+    newId,
+  );
+  return rest.ok ? rest.doc : undefined;
 }
 
 export function toStored(doc: Doc): StoredDocument {

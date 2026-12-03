@@ -69,6 +69,7 @@ export type {
   Op,
   Position,
   Presence,
+  Refused,
   RemoteOp,
   Restored,
   SafeHref,

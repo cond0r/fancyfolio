@@ -1,4 +1,9 @@
 import type { ComponentType, ReactNode } from 'react';
+import type { code } from '../core/code.ts';
+import type { divider } from '../core/divider.ts';
+import type { image } from '../core/image.ts';
+import type { list } from '../core/list.ts';
+import type { quote } from '../core/quote.ts';
 import type {
   AnyComponent,
   Block,
@@ -37,6 +42,19 @@ export type BuiltinViews = {
   readonly raw?: ComponentType<ViewProps<TypedBlock<NoProps, 'text'>>>;
 };
 
+export type Shipped = readonly [
+  typeof list,
+  typeof quote,
+  typeof code,
+  typeof divider,
+  ReturnType<typeof image>,
+];
+
+export type ShippedViews = BuiltinViews & Partial<Views<Shipped>>;
+
+export type HostViews<P extends readonly AnyComponent[]> = Omit<Views<P>, keyof ShippedViews> &
+  ShippedViews;
+
 export type Insertion = {
   readonly type: string;
   readonly props: Json;
@@ -56,7 +74,7 @@ export type Insert<P extends readonly AnyComponent[]> = readonly Insertable<
 
 export type ReactEditorOptions<P extends readonly AnyComponent[]> = {
   readonly components: P;
-  readonly views: Views<P> & BuiltinViews;
+  readonly views: HostViews<P>;
   readonly codecs: Codecs<P>;
   readonly insert?: Insert<P>;
 };

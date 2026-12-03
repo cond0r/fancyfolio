@@ -36,6 +36,8 @@ export type Marks = { readonly [field: string]: readonly Mark[] };
 
 export type Fail = (reason: string) => never;
 
+export type MarkRun = { readonly mark: Mark; readonly children: readonly (MarkRun | string)[] };
+
 export type Inline = { readonly text: string; readonly marks: readonly Mark[] };
 
 export type Piece = { readonly from: number; readonly to: number };

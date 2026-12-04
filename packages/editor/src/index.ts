@@ -4,6 +4,7 @@ export { image } from './core/image.ts';
 export { list } from './core/list.ts';
 export { apply, mapThrough } from './core/ops.ts';
 export { quote } from './core/quote.ts';
+export { registryOf } from './core/registry.ts';
 export { createEditor } from './core/store.ts';
 export { placeOf } from './core/tree.ts';
 export { containerDirective, leafDirective } from './markdown/directive.ts';

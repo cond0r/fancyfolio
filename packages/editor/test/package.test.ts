@@ -35,6 +35,7 @@ describe('the package root', () => {
       'mapThrough',
       'placeOf',
       'quote',
+      'registryOf',
       'toMarkdown',
     ]);
     const { apply, createEditor, fromMarkdown, toMarkdown } = editor;

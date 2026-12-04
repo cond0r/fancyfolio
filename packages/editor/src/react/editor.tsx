@@ -1,7 +1,14 @@
 'use client';
 
 import { useAtomValue } from 'jotai/react';
-import { type ComponentType, useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  type ComponentType,
+  useCallback,
+  useEffect,
+  useImperativeHandle,
+  useMemo,
+  useState,
+} from 'react';
 import { registryOf } from '../core/registry.ts';
 import { createEditor } from '../core/store.ts';
 import type { AnyComponent, Editor, OnSave, Presence, Saving, Version } from '../core/types.ts';
@@ -36,6 +43,7 @@ const texts: Insert<readonly []> = [
 
 function Surface({
   editor,
+  handle,
   views,
   components,
   insert,
@@ -44,6 +52,7 @@ function Surface({
   uploadImage,
 }: SurfaceProps) {
   const ids = useAtomValue(editor.ids, { store: editor.store });
+  useImperativeHandle(handle, () => editor, [editor]);
   const peers = useCallback((layer: HTMLDivElement) => bindPresence(layer, editor), [editor]);
   const bind = useCallback(
     (root: HTMLDivElement) => {
@@ -109,6 +118,7 @@ export function createReactEditor({
   const registered = registryOf(components).components;
   const base = { now: Date.now, newId: () => crypto.randomUUID(), components };
   return function ReactEditor({
+    ref,
     initialDoc,
     collab,
     onRender,
@@ -147,6 +157,7 @@ export function createReactEditor({
     return editor === undefined ? null : (
       <Surface
         editor={editor}
+        handle={ref}
         views={all}
         components={registered}
         insert={insert}

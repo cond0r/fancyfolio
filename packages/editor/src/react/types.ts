@@ -1,4 +1,4 @@
-import type { ComponentType, ReactNode } from 'react';
+import type { ComponentType, ReactNode, Ref } from 'react';
 import type { code } from '../core/code.ts';
 import type { divider } from '../core/divider.ts';
 import type { image } from '../core/image.ts';
@@ -95,6 +95,7 @@ export type Collab = CollabAdapter & {
 };
 
 export type EditorProps = {
+  readonly ref?: Ref<Editor>;
   readonly onRender?: (blockId: BlockId) => void;
   readonly renderBlockChrome?: RenderBlockChrome;
   readonly safeHref?: SafeHref;
@@ -107,6 +108,7 @@ export type EditorProps = {
 
 export type SurfaceProps = {
   readonly editor: Editor;
+  readonly handle: Ref<Editor> | undefined;
   readonly views: ViewMap;
   readonly components: ReadonlyMap<string, Registered>;
   readonly insert: readonly Insertion[];

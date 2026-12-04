@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { createEditor } from '../src/core/store.ts';
 import type { Doc, Op, Presence, RemoteOp } from '../src/core/types.ts';
 import { join, room } from './collab.ts';
 import {
@@ -15,6 +14,7 @@ import {
   safeHref,
   type,
 } from './convergence.ts';
+import { editorOf, markdownOf } from './editor.ts';
 import { counter } from './generate.ts';
 
 function peers(count: number, source: string | Doc = page) {
@@ -24,14 +24,14 @@ function peers(count: number, source: string | Doc = page) {
     const { adapter: collab, deliver, sent } = join(shared);
     const newId = counter(`p${client}-`);
     const options = { now: () => 0, newId, components, codecs, collab, safeHref };
-    const editor = createEditor(shared.replica().doc, options);
+    const editor = editorOf(shared.replica().doc, options);
     return { editor, deliver, sent };
   });
   const converged = () => {
     for (let moved = 1; moved > 0; ) moved = all.reduce((sum, peer) => sum + peer.deliver(), 0);
     const expected = shared.markdown();
     for (const { editor } of all) {
-      expect(editor.markdown()).toEqual(expected);
+      expect(markdownOf(editor)).toEqual(expected);
       expect(editor.doc().blocks).toEqual(shared.doc().blocks);
     }
     expect(errors).not.toHaveBeenCalled();
@@ -54,7 +54,7 @@ convergence(async (count, source) => {
       for (let moved = 1; moved > 0; ) moved = deliveries.reduce((sum, each) => sum + each(), 0);
     },
     joiner: async () =>
-      createEditor(shared.doc(), {
+      editorOf(shared.doc(), {
         now: () => 0,
         newId: counter('j-'),
         components,
@@ -143,7 +143,7 @@ describe('a room', () => {
     expect(editor.command('insertText', { text: 'z' })).toBe(false);
     expect(editor.undo()).toBe(false);
     expect(sent).toEqual([]);
-    expect(editor.markdown()).toEqual({ ok: true, markdown: page });
+    expect(markdownOf(editor)).toEqual({ ok: true, markdown: page });
   });
 });
 
@@ -206,7 +206,7 @@ describe('remote ops', () => {
       undo: () => false,
       redo: () => false,
     };
-    const editor = createEditor(page, {
+    const editor = editorOf(page, {
       now: () => 0,
       newId: counter(),
       components,
@@ -229,6 +229,6 @@ describe('remote ops', () => {
     expect(last && editor.store.get(last)).toBe(untouched);
     const markdown =
       ':::callout{tone="info"}\n:::\n\nkept Before.\n\n##\n\nFirst\n\nSecond\n\nAfter.\n';
-    expect(editor.markdown()).toEqual({ ok: true, markdown });
+    expect(markdownOf(editor)).toEqual({ ok: true, markdown });
   });
 });

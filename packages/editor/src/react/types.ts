@@ -19,10 +19,10 @@ import type {
   Registered,
   SafeHref,
   Saving,
+  StoredDocument,
   TypedBlock,
   UploadImage,
 } from '../core/types.ts';
-import type { Codecs } from '../markdown/types.ts';
 
 export type ViewProps<B extends TypedBlock<unknown, string>> = {
   readonly props: B['props'];
@@ -75,7 +75,6 @@ export type Insert<P extends readonly AnyComponent[]> = readonly Insertable<
 export type ReactEditorOptions<P extends readonly AnyComponent[]> = {
   readonly components: P;
   readonly views: HostViews<P>;
-  readonly codecs: Codecs<P>;
   readonly insert?: Insert<P>;
 };
 
@@ -101,8 +100,8 @@ export type EditorProps = {
   readonly safeHref?: SafeHref;
   readonly uploadImage?: UploadImage;
 } & (
-  | { readonly markdown: string; readonly collab?: undefined }
-  | { readonly collab: Collab; readonly markdown?: undefined }
+  | { readonly initialDoc: StoredDocument; readonly collab?: undefined }
+  | { readonly collab: Collab; readonly initialDoc?: undefined }
 ) &
   Saving;
 

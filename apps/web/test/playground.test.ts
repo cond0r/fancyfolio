@@ -1,25 +1,17 @@
 import { isLinkUrl } from '@fancyfolio/contracts';
-import { createEditor } from '@fancyfolio/editor';
-import { Code, createReactEditor, Divider, Image, ListItem, Quote } from '@fancyfolio/editor/react';
+import { createReactEditor } from '@fancyfolio/editor/react';
+import { editorOf as markdownEditor, markdownOf } from '@fancyfolio/editor/testing';
 import type { Editor, EditorProps } from '@fancyfolio/editor/types';
 import { createElement, Fragment } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { codecs, components } from '../app/(app)/playground/components.ts';
+import { codecs, components, storedOf } from '../app/(app)/playground/components.ts';
 import { body } from '../app/(app)/playground/fixture.ts';
-import { Callout } from '../components/blocks/callout.tsx';
 import { Metric } from '../components/blocks/metric.tsx';
+import { views } from '../components/blocks/views.ts';
 
 describe('the playground editor', () => {
-  const views = {
-    callout: Callout,
-    metric: Metric,
-    listItem: ListItem,
-    code: Code,
-    quote: Quote,
-    divider: Divider,
-    image: Image,
-  };
+  const initialDoc = storedOf(body);
   const host = createElement('button', { type: 'button', 'data-host': '' }, 'Comment');
 
   it.each<[string, EditorProps['renderBlockChrome'], number]>([
@@ -31,19 +23,15 @@ describe('the playground editor', () => {
     ],
     ['only the host button when the host leaves the chrome out', () => host, 0],
   ])('renders %s for the whole document', (_name, renderBlockChrome, handles) => {
-    const Editor = createReactEditor({ components, views, codecs });
-    const markup = renderToStaticMarkup(
-      createElement(Editor, { markdown: body, renderBlockChrome }),
-    );
+    const Editor = createReactEditor({ components, views });
+    const markup = renderToStaticMarkup(createElement(Editor, { initialDoc, renderBlockChrome }));
     expect(markup.split('data-ff-handle').length - 1).toBe(handles);
     expect(markup.split('data-host').length - 1).toBe(renderBlockChrome === undefined ? 0 : 1);
   });
 
   it('exposes every field as a textbox named by its component label', () => {
-    const Editor = createReactEditor({ components, views, codecs });
-    const markup = renderToStaticMarkup(
-      createElement(Editor, { markdown: body, safeHref: isLinkUrl }),
-    );
+    const Editor = createReactEditor({ components, views });
+    const markup = renderToStaticMarkup(createElement(Editor, { initialDoc, safeHref: isLinkUrl }));
     const fields = [...markup.matchAll(/<span[^>]*data-field[^>]*>/g)].map(([tag]) => tag);
     expect(fields.map((tag) => /aria-label="([^"]*)"/.exec(tag)?.[1])).toEqual([
       'Heading',
@@ -62,13 +50,12 @@ describe('the playground editor', () => {
   it('renders a host paragraph view in place of the built-in one', () => {
     const Editor = createReactEditor({
       components,
-      codecs,
       views: {
         ...views,
         paragraph: ({ fields }) => createElement('p', { className: 'lead' }, fields.text),
       },
     });
-    const markup = renderToStaticMarkup(createElement(Editor, { markdown: 'Text\n' }));
+    const markup = renderToStaticMarkup(createElement(Editor, { initialDoc: storedOf('Text\n') }));
     expect(markup).toMatch(
       /^<div[^>]*><div data-block-id="[^"]+" data-block-type="paragraph"><p class="lead"><span /,
     );
@@ -81,7 +68,7 @@ describe('the playground fixture', () => {
 
   function editorOf(markdown: string): Editor {
     let count = 0;
-    return createEditor(markdown, {
+    return markdownEditor(markdown, {
       now: () => 0,
       newId: () => `b${count++}`,
       components,
@@ -91,7 +78,7 @@ describe('the playground fixture', () => {
   }
 
   function saved(editor: Editor): string {
-    const result = editor.markdown();
+    const result = markdownOf(editor);
     if (!result.ok) throw new Error(`save refused: ${result.reason}`);
     return result.markdown;
   }

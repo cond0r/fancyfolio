@@ -2,29 +2,22 @@
 
 import { isLinkUrl, type RoomSeed } from '@fancyfolio/contracts';
 import '@fancyfolio/editor/chrome.css';
-import type { OnSave } from '@fancyfolio/editor/types';
+import type { OnSave, StoredDocument } from '@fancyfolio/editor/types';
 import dynamic from 'next/dynamic';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { connectRoom } from '../../../collab/liveblocks';
-import { Callout } from '../../../components/blocks/callout';
-import { Metric } from '../../../components/blocks/metric';
+import { views } from '../../../components/blocks/views';
+
+let loaded: Promise<typeof import('./components')> | undefined;
+const loadComponents = () => (loaded ??= import('./components'));
 
 const Editor = dynamic(
   () =>
-    Promise.all([import('@fancyfolio/editor/react'), import('./components')]).then(
-      ([{ Code, createReactEditor, Divider, Image, ListItem, Quote }, { codecs, components }]) =>
+    Promise.all([import('@fancyfolio/editor/react'), loadComponents()]).then(
+      ([{ createReactEditor }, { components }]) =>
         createReactEditor({
           components,
-          codecs,
-          views: {
-            callout: Callout,
-            metric: Metric,
-            listItem: ListItem,
-            code: Code,
-            quote: Quote,
-            divider: Divider,
-            image: Image,
-          },
+          views,
           insert: [
             { type: 'paragraph', props: {}, label: 'Text' },
             { type: 'heading', props: { level: 1 }, label: 'Heading 1' },
@@ -111,7 +104,7 @@ function seed(request: { readonly room: string; readonly seed: RoomSeed }) {
   });
 }
 
-function useRoom(id: string | null | undefined, body: string, onSave: OnSave) {
+function useRoom(id: string | null | undefined, initialDoc: StoredDocument, onSave: OnSave) {
   const [joined, setJoined] = useState<Joined>();
   useEffect(() => {
     if (id === null || id === undefined) return;
@@ -120,9 +113,9 @@ function useRoom(id: string | null | undefined, body: string, onSave: OnSave) {
     Promise.all([
       import('@liveblocks/client'),
       import('../../../collab/liveblocks'),
-      import('./components'),
+      loadComponents(),
     ])
-      .then(([{ createClient }, { connectRoom }, { codecs, components }]) => {
+      .then(([{ createClient }, { connectRoom }, { components }]) => {
         if (left) return undefined;
         const baseUrl = process.env.NEXT_PUBLIC_LIVEBLOCKS_BASE_URL;
         const client = createClient({
@@ -131,11 +124,10 @@ function useRoom(id: string | null | undefined, body: string, onSave: OnSave) {
         });
         const entered = client.enterRoom(`playground:${id}`, { initialPresence: {} });
         leave = entered.leave;
-        return connectRoom(entered.room, body, '1', {
+        return connectRoom(entered.room, initialDoc, '1', {
           now: Date.now,
           newId: () => crypto.randomUUID(),
           components,
-          codecs,
           safeHref: isLinkUrl,
           seed,
           onSave,
@@ -154,29 +146,33 @@ function useRoom(id: string | null | undefined, body: string, onSave: OnSave) {
       leave();
       setJoined(undefined);
     };
-  }, [id, body, onSave]);
+  }, [id, initialDoc, onSave]);
   return joined;
 }
 
 export function Playground({
-  body,
+  initialDoc,
   guest = false,
 }: {
-  readonly body: string;
+  readonly initialDoc: StoredDocument;
   readonly guest?: boolean;
 }) {
   const commits = useRef<HTMLOutputElement>(null);
   const onRender = useCallback((id: string) => commits.current?.append(`${id} `), []);
   const saved = useRef<HTMLOutputElement>(null);
   const latest = useRef(1);
-  const onSave = useCallback<OnSave>(async (markdown, version) => {
+  const onSave = useCallback<OnSave>(async (doc, version) => {
     if (version !== String(latest.current)) return { ok: false, reason: 'stale' };
     latest.current += 1;
-    if (saved.current !== null) saved.current.textContent = markdown;
+    const { markdownOf } = await loadComponents();
+    if (saved.current !== null) {
+      saved.current.textContent = markdownOf(doc);
+      saved.current.dataset.blocks = String(doc.blocks.length);
+    }
     return { ok: true, version: String(latest.current) };
   }, []);
   const room = useSyncExternalStore(unchanging, guest ? sharedOrGuestRoom : roomParam, unread);
-  const joined = useRoom(room, body, onSave);
+  const joined = useRoom(room, initialDoc, onSave);
   const [copied, setCopied] = useState(false);
   const share = () =>
     navigator.clipboard
@@ -196,7 +192,7 @@ export function Playground({
       <div className="pl-16 md:pl-2 [&_h1]:mb-6 [&_h1]:text-4xl [&_h1]:font-semibold [&_h2]:mt-5 [&_h2]:mb-3 [&_h2]:text-2xl [&_h2]:font-semibold [&_p]:mb-3 [&_pre]:mb-3 [&_pre]:font-mono [&_blockquote]:my-3 [&_blockquote]:border-l-4 [&_blockquote]:border-neutral-300 [&_blockquote]:pl-4 [&_hr]:my-6 [&_figure]:mt-3 [&_figure_p]:mt-3 [&_img]:max-w-full [&_aside]:mt-0 [&_aside]:pt-4">
         {room === null && (
           <Editor
-            markdown={body}
+            initialDoc={initialDoc}
             version="1"
             onSave={onSave}
             onRender={onRender}

@@ -1,4 +1,7 @@
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
+import { toStored } from '../src/core/document.ts';
 import { emptyHistory, record, redo, undo } from '../src/core/history.ts';
 import { hasKeys, noProps, schema } from '../src/core/model.ts';
 import { apply } from '../src/core/ops.ts';
@@ -14,12 +17,15 @@ import type {
   Op,
   Selection,
   Stored,
+  StoredDocument,
 } from '../src/core/types.ts';
 import { codecs } from '../src/markdown/codecs.ts';
 import { fromMarkdown } from '../src/markdown/markdown.ts';
 import { textNodes } from '../src/markdown/mdast.ts';
 import type { AnyCodec, AnyCodecs, Codec } from '../src/markdown/types.ts';
+import { Status } from '../src/react/status.tsx';
 import { join, room } from './collab.ts';
+import { editorOf, markdownOf } from './editor.ts';
 import {
   answeringLater,
   callout,
@@ -36,11 +42,14 @@ import {
 } from './generate.ts';
 
 function editorAt(markdown: string, clock = { now: 0 }): Editor {
-  return createEditor(markdown, { now: () => clock.now, newId: counter() });
+  return editorOf(markdown, { now: () => clock.now, newId: counter() });
 }
 
+const statusOf = (editor: Editor) =>
+  renderToStaticMarkup(createElement(Status, { editor })).replace(/<[^>]+>/g, '');
+
 function saved(editor: Editor): string {
-  const result = editor.markdown();
+  const result = markdownOf(editor);
   if (!result.ok) throw new Error(`save refused: ${JSON.stringify(result)}`);
   return result.markdown;
 }
@@ -63,13 +72,13 @@ function cut(blockId: string, offset: number, newId: string): Op {
   };
 }
 
-function idAt(editor: ReturnType<typeof createEditor>, index: number): string {
+function idAt(editor: Editor, index: number): string {
   const id = editor.store.get(editor.ids)[index];
   if (id === undefined) throw new Error(`no block at ${index}`);
   return id;
 }
 
-function state(editor: ReturnType<typeof createEditor>) {
+function state(editor: Editor) {
   const ids = editor.store.get(editor.ids);
   const blocks = ids.map((id) => {
     const atom = editor.blocks.get(id);
@@ -104,7 +113,7 @@ describe('the editor store', () => {
     const page = 'Intro\n\n:::callout{tone="info"}\nInside\n:::\n\n::metric{value="42%"}\n';
     const components = [callout, metric];
     const options = { now: () => 0, newId: counter(), components, codecs: hostCodecs };
-    const editor = createEditor(page, options);
+    const editor = editorOf(page, options);
     const seen: string[] = [];
     for (const [each, atom] of editor.blocks) editor.store.sub(atom, () => seen.push(each));
     let orders = 0;
@@ -116,7 +125,7 @@ describe('the editor store', () => {
     expect(orders).toBe(0);
   });
 
-  it('starts from a Doc with its block ids', () => {
+  it('starts from a stored document with its block ids', () => {
     const page = 'Intro\n\n:::callout{tone="info"}\nInside\n:::\n';
     const doc = fromMarkdown(page, {
       newId: counter('r'),
@@ -124,7 +133,7 @@ describe('the editor store', () => {
       codecs: hostCodecs,
     });
     const options = { now: () => 0, newId: counter(), components: [callout], codecs: hostCodecs };
-    const editor = createEditor(doc, options);
+    const editor = editorOf(doc, options);
     expect(editor.doc().ids).toEqual(['r0', 'r1']);
     expect(editor.doc().blocks).toEqual(doc.blocks);
     expect(saved(editor)).toBe(page);
@@ -134,10 +143,29 @@ describe('the editor store', () => {
   it.each([
     ['an unknown type', { type: 'chart', props: {} }],
     ['props that fail its schema', { type: 'heading', props: { level: 9 } }],
-  ])('refuses a Doc holding a block with %s', (_name, kind) => {
-    const block = { id: 'x', ...kind, fields: { text: 'x' } };
-    const doc = { ids: ['x'], blocks: new Map([['x', block]]), sources: new Map() };
-    expect(() => createEditor(doc, { now: () => 0, newId: counter() })).toThrow(RangeError);
+  ])('opens a stored document holding a block with %s read-only', async (_name, kind) => {
+    const kept = { id: 'k', type: 'paragraph', props: {}, fields: { text: 'Kept' } };
+    const blocks = [kept, { id: 'x', ...kind, fields: { text: 'x' } }];
+    const sent: StoredDocument[] = [];
+    const editor = createEditor(
+      { format: 1, blocks },
+      {
+        now: () => 0,
+        newId: counter(),
+        version: 'v1',
+        onSave(doc) {
+          sent.push(doc);
+          return Promise.resolve({ ok: true, version: 'v2' });
+        },
+      },
+    );
+    const refused = { ok: false, reason: 'invalid', blockIds: ['x'] };
+    expect(editor.doc().ids).toEqual(['k']);
+    expect(editor.command('insertText', { text: 'y' })).toBe(false);
+    expect(await editor.save()).toEqual(refused);
+    expect(sent).toEqual([]);
+    expect(editor.store.get(editor.saveState)).toEqual({ refused, readOnly: true });
+    expect(statusOf(editor)).toBe('Read only: invalid block x');
   });
 
   it('adds the new block atom before the order lists it and drops it after', () => {
@@ -188,7 +216,7 @@ describe('the editor store', () => {
     'refuses to start with %s',
     (_name, components, codecs) => {
       const options = { now: () => 0, newId: counter(), components, codecs };
-      expect(() => createEditor(body, options)).toThrow(RangeError);
+      expect(() => editorOf(body, options)).toThrow(RangeError);
     },
   );
 
@@ -223,7 +251,7 @@ describe('the editor store', () => {
     const notes =
       '::note[Ship it]{tone="info"}\n\n::note[x]{tone="loud"}\n\n::note[y]{tone="info" on="z"}\n';
     const options = { now: () => 0, newId: counter(), components: [note], codecs: { note: codec } };
-    const editor = createEditor(notes, options);
+    const editor = editorOf(notes, options);
     expect(state(editor).blocks.map((block) => [block.type, block.props])).toEqual([
       ['note', { tone: 'info' }],
       ['raw', {}],
@@ -260,7 +288,7 @@ describe('the editor store', () => {
     'loads a block as raw source when its %s throws',
     (_name, failing, codec) => {
       const page = '# Title\n\n::failing[x]{a="1"}\n\nText\n';
-      const editor = createEditor(page, reading(failing, codec));
+      const editor = editorOf(page, reading(failing, codec));
       expect(state(editor).blocks.map((block) => [block.type, block.fields.text])).toEqual([
         ['heading', 'Title'],
         ['raw', '::failing[x]{a="1"}'],
@@ -274,7 +302,7 @@ describe('the editor store', () => {
     const later = answeringLater();
     const page = '::failing[x]{a="1"}\n\nText\n';
     const failing = { ...reader, props: later.schema };
-    const editor = createEditor(page, reading(failing));
+    const editor = editorOf(page, reading(failing));
     expect(state(editor).blocks.map((block) => block.type)).toEqual(['raw', 'paragraph']);
     expect(saved(editor)).toBe(page);
     expect(later.handled()).toBe(true);
@@ -285,7 +313,7 @@ describe('the editor store', () => {
       ...reader,
       props: { '~standard': { ...noProps['~standard'], validate: fails } },
     };
-    const editor = createEditor(body, reading(failing));
+    const editor = editorOf(body, reading(failing));
     const id = idAt(editor, 1);
     editor.dispatch(insertAt(id, 0, 'x'));
     const before = state(editor);
@@ -325,7 +353,7 @@ describe('a versioned save', () => {
     );
   const inTurn = async (editor: Editor) => [await once(editor), await once(editor)];
   const fenced = 'Intro\n\n```\ncode\n';
-  const typed: Block = { id: 'typed', type: 'paragraph', props: {}, fields: { text: 'x' } };
+  const tooLong = { ok: false, reason: 'size', blockIds: [] };
 
   it.each([
     [
@@ -351,11 +379,11 @@ describe('a versioned save', () => {
       ['v1', 'v1'],
     ],
     [
-      'never calls onSave when the save check fails',
-      [{ kind: 'insertBlock', block: typed, parent: null, index: 2 }],
+      'never calls onSave over 20 000 characters and says why',
+      [insertAt('b0', 0, 'x'.repeat(20_000))],
       [],
-      (editor: Editor) => Promise.all([once(editor)]),
-      [[{ ok: false, reason: 'misread', blockId: 'typed' }, 'failed']],
+      async (editor: Editor) => [await once(editor), statusOf(editor)],
+      [[tooLong, { refused: tooLong, readOnly: false }], 'Not saved: over 20 000 characters'],
       [],
     ],
     [
@@ -404,23 +432,24 @@ describe('a versioned save', () => {
     unknown[],
     string[],
   ][])('%s', async (_name, edits, replies, run, outcomes, versions) => {
-    const sent: string[][] = [];
-    const editor = createEditor(fenced, {
+    const sent: [StoredDocument, string][] = [];
+    const editor = editorOf(fenced, {
       now: () => 0,
       newId: counter(),
       version: 'v1',
-      onSave(text, version) {
-        sent.push([text, version]);
+      onSave(doc, version) {
+        sent.push([doc, version]);
         const reply = replies.shift() ?? { ok: true, version: `v${sent.length + 1}` };
         if (reply instanceof Error) throw reply;
         return Promise.resolve(reply);
       },
     });
     if (edits.length > 0) editor.dispatch(...edits);
-    const before = editor.markdown();
+    const before = markdownOf(editor);
+    const document = toStored(editor.doc());
     expect(await run(editor)).toEqual(outcomes);
-    expect(sent).toEqual(versions.map((version) => [fenced, version]));
-    expect(editor.markdown()).toEqual(before);
+    expect(sent).toEqual(versions.map((version) => [document, version]));
+    expect(markdownOf(editor)).toEqual(before);
   });
 
   it('refuses a save without onSave', async () => {
@@ -450,7 +479,7 @@ describe('undo and redo', () => {
   });
 
   it('makes three characters typed in bold one undo step, and redoes them bold', () => {
-    const editor = createEditor('::marked{text="ab"}\n', {
+    const editor = editorOf('::marked{text="ab"}\n', {
       now: () => 0,
       newId: counter(),
       components: [marked],
@@ -485,7 +514,7 @@ describe('undo and redo', () => {
   });
 
   it('types bold into an empty document with pending bold', () => {
-    const editor = createEditor(
+    const editor = editorOf(
       { ids: [], blocks: new Map(), sources: new Map() },
       {
         now: () => 0,
@@ -662,7 +691,7 @@ describe('a command the plan refuses', () => {
     const { adapter, sent } = join(room(source, components, undefined, codecs));
     const collab = shared ? adapter : undefined;
     const options = { now: () => 0, newId: counter(), components, codecs, collab };
-    const editor = createEditor(source, options);
+    const editor = editorOf(source, options);
     return { editor, state: () => [editor.doc(), editor.store.get(editor.selection), sent.length] };
   }
 

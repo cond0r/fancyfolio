@@ -3,10 +3,10 @@ import { code } from '../src/core/code.ts';
 import { divider } from '../src/core/divider.ts';
 import { quote } from '../src/core/quote.ts';
 import { registryOf } from '../src/core/registry.ts';
-import { createEditor } from '../src/core/store.ts';
 import type { Block, Doc, Editor, Selection, TextSelection } from '../src/core/types.ts';
 import { fromMarkdown, toMarkdown } from '../src/markdown/markdown.ts';
 import { join, room } from './collab.ts';
+import { editorOf } from './editor.ts';
 import { callout, counter, hostCodecs } from './generate.ts';
 
 const components = [code, quote, divider, callout];
@@ -27,7 +27,7 @@ function saved(doc: Doc): string {
 }
 
 function editorAt(markdown: string): Editor {
-  return createEditor(markdown, { now: () => 0, newId: counter(), components, codecs: hostCodecs });
+  return editorOf(markdown, { now: () => 0, newId: counter(), components, codecs: hostCodecs });
 }
 
 const caret = (blockId: string, offset: number, field = 'text'): TextSelection => ({
@@ -103,7 +103,7 @@ describe('the code language', () => {
         codecs: hostCodecs,
         collab: adapter,
       };
-      return { adapter, deliver, editor: createEditor(shared.replica().doc, options) };
+      return { adapter, deliver, editor: editorOf(shared.replica().doc, options) };
     });
     peers[2]?.adapter.send([
       { kind: 'insertText', blockId: 'b0', field: 'language', offset: 2, text: ' j`s' },

@@ -4,24 +4,15 @@ import { useAtomValue } from 'jotai/react';
 import { type ComponentType, useCallback, useEffect, useMemo, useState } from 'react';
 import { registryOf } from '../core/registry.ts';
 import { createEditor } from '../core/store.ts';
-import type {
-  AnyComponent,
-  Doc,
-  Editor,
-  OnSave,
-  Presence,
-  SaveState,
-  Saving,
-  Version,
-} from '../core/types.ts';
+import type { AnyComponent, Editor, OnSave, Presence, Saving, Version } from '../core/types.ts';
 import { bindSelection } from '../dom/chrome.ts';
 import { bindEditor } from '../dom/field.ts';
 import { bindImages } from '../dom/image.ts';
 import { bindPresence } from '../dom/presence.ts';
-import type { AnyCodecs } from '../markdown/types.ts';
 import { Block, Placeholder } from './block.tsx';
 import { Chrome } from './chrome.tsx';
 import { Slash } from './slash.tsx';
+import { Status } from './status.tsx';
 import { Toolbar } from './toolbar.tsx';
 import type {
   AnyViews,
@@ -35,19 +26,6 @@ import type {
 import { shipped } from './views.tsx';
 
 export { Code, Divider, Image, ListItem, Quote } from './views.tsx';
-
-const messages: { readonly [S in SaveState]: string } = {
-  idle: '',
-  saving: 'Saving…',
-  saved: 'Saved',
-  stale: 'Not saved: a newer version exists',
-  failed: 'Not saved',
-};
-
-function Status({ editor }: { readonly editor: Editor }) {
-  const state = useAtomValue(editor.saveState, { store: editor.store });
-  return <output aria-live="polite">{messages[state]}</output>;
-}
 
 const texts: Insert<readonly []> = [
   { type: 'paragraph', props: {}, label: 'Text' },
@@ -108,8 +86,6 @@ function savingOf(version: Version | undefined, onSave: OnSave | undefined): Sav
   return version === undefined || onSave === undefined ? {} : { version, onSave };
 }
 
-const nothing: Doc = { ids: [], blocks: new Map(), sources: new Map() };
-
 function own(editor: Editor): Omit<Presence, 'userId'> | null {
   const selection = editor.store.get(editor.selection);
   if (selection.kind !== 'text') return null;
@@ -123,19 +99,17 @@ export function createReactEditor<const P extends readonly AnyComponent[]>(
 export function createReactEditor({
   components,
   views,
-  codecs,
   insert = texts,
 }: {
   readonly components: readonly AnyComponent[];
   readonly views: AnyViews;
-  readonly codecs: AnyCodecs;
   readonly insert?: readonly Insertion[];
 }): ComponentType<EditorProps> {
   const all: ViewMap = new Map(Object.entries({ ...shipped, ...views }));
   const registered = registryOf(components).components;
-  const base = { now: Date.now, newId: () => crypto.randomUUID(), components, codecs };
+  const base = { now: Date.now, newId: () => crypto.randomUUID(), components };
   return function ReactEditor({
-    markdown,
+    initialDoc,
     collab,
     onRender,
     renderBlockChrome,
@@ -145,14 +119,14 @@ export function createReactEditor({
     onSave,
   }: EditorProps) {
     const [plain] = useState(() =>
-      markdown === undefined
+      initialDoc === undefined
         ? undefined
-        : createEditor(markdown, { ...base, safeHref, ...savingOf(version, onSave) }),
+        : createEditor(initialDoc, { ...base, safeHref, ...savingOf(version, onSave) }),
     );
     const [joined, setJoined] = useState<Editor>();
     useEffect(() => {
       if (collab === undefined) return;
-      const editor = createEditor(nothing, {
+      const editor = createEditor(undefined, {
         ...base,
         collab,
         safeHref,

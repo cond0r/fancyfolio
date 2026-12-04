@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { hasKeys, schema } from '../src/core/model.ts';
 import { paragraph } from '../src/core/paragraph.ts';
-import { createEditor } from '../src/core/store.ts';
 import type { AnyComponent, Editor, Handlers, Mark, Parent, Selection } from '../src/core/types.ts';
 import { codecs } from '../src/markdown/codecs.ts';
 import type { AnyCodec, AnyCodecs } from '../src/markdown/types.ts';
 import { join, room } from './collab.ts';
+import { editorOf, markdownOf } from './editor.ts';
 import { callout, counter, hostCodecs, metric, safeHref } from './generate.ts';
 
 function editorAt(
@@ -14,7 +14,7 @@ function editorAt(
   local: AnyCodecs = {},
 ): Editor {
   const options = { now: () => 0, newId: counter(), components };
-  return createEditor(markdown, { ...options, codecs: { ...hostCodecs, ...local } });
+  return editorOf(markdown, { ...options, codecs: { ...hostCodecs, ...local } });
 }
 
 function readers(...names: string[]): AnyCodecs {
@@ -27,7 +27,7 @@ function readers(...names: string[]): AnyCodecs {
 }
 
 function saved(editor: Editor): string {
-  const result = editor.markdown();
+  const result = markdownOf(editor);
   if (!result.ok) throw new Error(`save refused: ${JSON.stringify(result)}`);
   return result.markdown;
 }
@@ -706,7 +706,7 @@ describe('block commands', () => {
     ],
   ])('%s, as one step with one undo', (_name, source, name, args, markdown, selection) => {
     const { adapter, sent } = join(room(source, components));
-    const shared = createEditor(source, {
+    const shared = editorOf(source, {
       now: () => 0,
       newId: counter(),
       components,
@@ -791,7 +791,7 @@ describe('block commands', () => {
 
 describe('mark commands', () => {
   function markedAt(markdown: string): Editor {
-    return createEditor(markdown, { now: () => 0, newId: counter(), safeHref });
+    return editorOf(markdown, { now: () => 0, newId: counter(), safeHref });
   }
 
   const red = (from: number, to: number): Mark => ({ type: 'color', from, to, color: 'red' });
@@ -1006,7 +1006,7 @@ describe('mark commands', () => {
   it('changes the case only over the characters that change', () => {
     const source = 'API docs here\n';
     const { adapter, sent } = join(room(source, []));
-    const editor = createEditor(source, { now: () => 0, newId: counter(), collab: adapter });
+    const editor = editorOf(source, { now: () => 0, newId: counter(), collab: adapter });
     select(editor, caret('b0', 0, 13));
     expect(editor.command('setCase', { to: 'capitalize' })).toBe(true);
     const at = (offset: number, text: string) => [

@@ -3,8 +3,8 @@ import { code } from '../src/core/code.ts';
 import { divider } from '../src/core/divider.ts';
 import { list } from '../src/core/list.ts';
 import { quote } from '../src/core/quote.ts';
-import { createEditor } from '../src/core/store.ts';
 import type { AnyComponent, Editor } from '../src/core/types.ts';
+import { editorOf, markdownOf } from './editor.ts';
 import { callout, counter, hostCodecs, metric } from './generate.ts';
 
 const all = [list, quote, code, divider, callout, metric];
@@ -15,7 +15,7 @@ function editorAt(
   components: readonly AnyComponent[] = all,
 ): Editor {
   const options = { now: () => 0, newId: counter('n'), components, codecs: hostCodecs };
-  const editor = createEditor(markdown, options);
+  const editor = editorOf(markdown, options);
   const blockId = [...editor.doc().blocks.keys()][index] ?? '';
   editor.store.set(editor.selection, { kind: 'text', blockId, field, from: offset, to: offset });
   return editor;
@@ -32,7 +32,7 @@ function press(editor: Editor, keys: string) {
 }
 
 function saved(editor: Editor): string {
-  const result = editor.markdown();
+  const result = markdownOf(editor);
   if (!result.ok) throw new Error(`save refused: ${JSON.stringify(result)}`);
   return result.markdown;
 }

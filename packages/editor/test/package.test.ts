@@ -1,6 +1,7 @@
 /// <reference types="vite/client" />
 import * as editor from '@fancyfolio/editor';
 import { colors } from '@fancyfolio/editor/dialect';
+import { toStored } from '@fancyfolio/editor/document';
 import palette from '@fancyfolio/editor/palette.css?raw';
 import type {
   Block,
@@ -39,12 +40,11 @@ describe('the package root', () => {
       'toMarkdown',
     ]);
     const { apply, createEditor, fromMarkdown, toMarkdown } = editor;
-    const body = '# Title\n\nMeet at 10:30, Status:done\n';
-    expect(createEditor(body, { now: () => 0, newId: counter() }).markdown()).toEqual({
-      ok: true,
-      markdown: body,
-    });
     const doc = fromMarkdown('a\n', { newId: counter() });
+    expect(createEditor(toStored(doc), { now: () => 0, newId: counter() }).doc()).toEqual({
+      ...doc,
+      sources: new Map(),
+    });
     const [id = ''] = doc.ids;
     const op = { kind: 'insertText', blockId: id, field: 'text', offset: 1, text: 'b' } as const;
     expect(toMarkdown(apply(doc, op).doc)).toEqual({

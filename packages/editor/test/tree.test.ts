@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createEditor } from '../src/core/store.ts';
 import { childrenOf, depthOf, pathOf, placeOf } from '../src/core/tree.ts';
 import type { AnyComponent, Doc, DocView, Op, Parent } from '../src/core/types.ts';
 import type { AnyCodecs } from '../src/markdown/types.ts';
+import { editorOf } from './editor.ts';
 import {
   callout,
   counter,
@@ -22,7 +22,7 @@ function editorAt(
   components: readonly AnyComponent[] = [callout],
   codecs: AnyCodecs = hostCodecs,
 ) {
-  return createEditor(markdown, { now: () => 0, newId: counter(), components, codecs });
+  return editorOf(markdown, { now: () => 0, newId: counter(), components, codecs });
 }
 
 function scanned(view: DocView): Map<string, Parent> {

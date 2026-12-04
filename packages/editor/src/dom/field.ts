@@ -276,6 +276,15 @@ export function bindEditor(root: HTMLElement, editor: Editor): () => void {
     if (range !== undefined && range.from < range.to) run('deleteSelection', {});
   };
 
+  const onPaste = (event: ClipboardEvent) => {
+    if (!inFieldOrBlockSelection(event.target)) return;
+    event.preventDefault();
+    if (!inFieldOrBlockSelection(document.activeElement)) return;
+    sync();
+    editor.paste(event.clipboardData?.getData('text/plain') ?? '');
+    settle();
+  };
+
   const step = (event: KeyboardEvent, direction: -1 | 1) => {
     const at = readSelection(root);
     const field = at === undefined ? undefined : fieldElement(root, at.blockId, at.field);
@@ -388,6 +397,7 @@ export function bindEditor(root: HTMLElement, editor: Editor): () => void {
   const controller = new AbortController();
   const options = { signal: controller.signal };
   root.addEventListener('beforeinput', onBeforeInput, options);
+  root.addEventListener('paste', onPaste, options);
   root.addEventListener('keydown', onKeyDown, options);
   root.addEventListener('compositionstart', onCompositionStart, options);
   root.addEventListener('compositionend', onCompositionEnd, options);

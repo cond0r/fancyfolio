@@ -2,7 +2,8 @@
 
 import { isLinkUrl, type RoomSeed } from '@fancyfolio/contracts';
 import '@fancyfolio/editor/chrome.css';
-import type { OnSave, StoredDocument } from '@fancyfolio/editor/types';
+import { toStored } from '@fancyfolio/editor/document';
+import type { Editor as Editing, OnSave, StoredDocument } from '@fancyfolio/editor/types';
 import dynamic from 'next/dynamic';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { connectRoom } from '../../../collab/liveblocks';
@@ -104,6 +105,15 @@ function seed(request: { readonly room: string; readonly seed: RoomSeed }) {
   });
 }
 
+function download(markdown: string) {
+  const url = URL.createObjectURL(new Blob([markdown], { type: 'text/markdown' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'document.md';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 0);
+}
+
 function useRoom(id: string | null | undefined, initialDoc: StoredDocument, onSave: OnSave) {
   const [joined, setJoined] = useState<Joined>();
   useEffect(() => {
@@ -160,6 +170,7 @@ export function Playground({
   const commits = useRef<HTMLOutputElement>(null);
   const onRender = useCallback((id: string) => commits.current?.append(`${id} `), []);
   const saved = useRef<HTMLOutputElement>(null);
+  const editor = useRef<Editing>(null);
   const latest = useRef(1);
   const onSave = useCallback<OnSave>(async (doc, version) => {
     if (version !== String(latest.current)) return { ok: false, reason: 'stale' };
@@ -170,6 +181,13 @@ export function Playground({
       saved.current.dataset.blocks = String(doc.blocks.length);
     }
     return { ok: true, version: String(latest.current) };
+  }, []);
+  const exportMarkdown = useCallback(() => {
+    const shown = editor.current;
+    if (shown === null) return;
+    loadComponents()
+      .then(({ markdownOf }) => download(markdownOf(toStored(shown.doc()))))
+      .catch((error: unknown) => console.error(error));
   }, []);
   const room = useSyncExternalStore(unchanging, guest ? sharedOrGuestRoom : roomParam, unread);
   const joined = useRoom(room, initialDoc, onSave);
@@ -192,6 +210,7 @@ export function Playground({
       <div className="pl-16 md:pl-2 [&_h1]:mb-6 [&_h1]:text-4xl [&_h1]:font-semibold [&_h2]:mt-5 [&_h2]:mb-3 [&_h2]:text-2xl [&_h2]:font-semibold [&_p]:mb-3 [&_pre]:mb-3 [&_pre]:font-mono [&_blockquote]:my-3 [&_blockquote]:border-l-4 [&_blockquote]:border-neutral-300 [&_blockquote]:pl-4 [&_hr]:my-6 [&_figure]:mt-3 [&_figure_p]:mt-3 [&_img]:max-w-full [&_aside]:mt-0 [&_aside]:pt-4">
         {room === null && (
           <Editor
+            ref={editor}
             initialDoc={initialDoc}
             version="1"
             onSave={onSave}
@@ -201,9 +220,18 @@ export function Playground({
           />
         )}
         {joined !== undefined && (
-          <Editor {...joined} onRender={onRender} safeHref={isLinkUrl} uploadImage={uploadImage} />
+          <Editor
+            {...joined}
+            ref={editor}
+            onRender={onRender}
+            safeHref={isLinkUrl}
+            uploadImage={uploadImage}
+          />
         )}
       </div>
+      <button type="button" onClick={exportMarkdown}>
+        Export .md
+      </button>
       <output ref={commits} hidden data-testid="commits" />
       <output ref={saved} hidden data-testid="saved" />
     </>

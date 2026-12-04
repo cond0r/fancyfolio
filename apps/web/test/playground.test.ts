@@ -5,7 +5,12 @@ import type { Editor, EditorProps } from '@fancyfolio/editor/types';
 import { createElement, Fragment } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { codecs, components, storedOf } from '../app/(app)/playground/components.ts';
+import {
+  codecs,
+  components,
+  markdownOf as exported,
+  storedOf,
+} from '../app/(app)/playground/components.ts';
 import { body } from '../app/(app)/playground/fixture.ts';
 import { Metric } from '../components/blocks/metric.tsx';
 import { views } from '../components/blocks/views.ts';
@@ -90,6 +95,11 @@ describe('the playground fixture', () => {
 
   it('saves untouched byte-identically', () => {
     expect(saved(editorOf(body))).toBe(body);
+  });
+
+  it('exports markdown that reloads to the same blocks', () => {
+    const stored = storedOf(body);
+    expect(storedOf(exported(stored))).toEqual(stored);
   });
 
   it('reloads an emptied callout with its one empty paragraph and saves it unchanged', () => {

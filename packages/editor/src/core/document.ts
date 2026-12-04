@@ -17,7 +17,7 @@ import type {
 } from './types.ts';
 
 const format = 1;
-const maxText = 20_000;
+export const maxText = 20_000;
 const idPattern = /^[A-Za-z0-9_-]{1,64}$/;
 const childKeys: readonly string[] = ['id', 'type', 'props', 'fields', 'marks'];
 const blockKeys: readonly string[] = [...childKeys, 'slots'];

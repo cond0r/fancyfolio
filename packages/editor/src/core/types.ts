@@ -273,6 +273,11 @@ export type CollabAdapter = {
   redo(): boolean;
 };
 
+export type ImportAdapter = {
+  blocks(text: string, newId: () => BlockId): readonly Block[] | undefined;
+  readonly commands?: Handlers;
+};
+
 export type Selection =
   | {
       readonly kind: 'text';
@@ -374,6 +379,7 @@ export type Editor = {
   readonly view: DocView;
   dispatch(...ops: Op[]): void;
   command<C extends keyof Commands>(name: C, args: Commands[C]): boolean;
+  paste(text: string): boolean;
   can<C extends Exclude<keyof Commands, 'undo' | 'redo'>>(name: C, args: Commands[C]): boolean;
   undo(): boolean;
   redo(): boolean;
@@ -415,6 +421,7 @@ export type EditorOptions = {
   readonly components?: readonly AnyComponent[];
   readonly collab?: CollabAdapter;
   readonly safeHref?: SafeHref;
+  readonly imports?: readonly ImportAdapter[];
 } & Saving;
 
 export type SaveResult =

@@ -8,4 +8,5 @@ export { registryOf } from './core/registry.ts';
 export { createEditor } from './core/store.ts';
 export { placeOf } from './core/tree.ts';
 export { containerDirective, leafDirective } from './markdown/directive.ts';
+export { markdownImport } from './markdown/import.ts';
 export { fromMarkdown, toMarkdown } from './markdown/markdown.ts';

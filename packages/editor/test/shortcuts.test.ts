@@ -3,18 +3,21 @@ import { code } from '../src/core/code.ts';
 import { divider } from '../src/core/divider.ts';
 import { list } from '../src/core/list.ts';
 import { quote } from '../src/core/quote.ts';
-import type { AnyComponent, Editor } from '../src/core/types.ts';
+import type { AnyComponent, Editor, ImportAdapter } from '../src/core/types.ts';
+import { markdownImport } from '../src/markdown/import.ts';
 import { editorOf, markdownOf } from './editor.ts';
 import { callout, counter, hostCodecs, metric } from './generate.ts';
 
 const all = [list, quote, code, divider, callout, metric];
+const typing = [markdownImport()];
 
 function editorAt(
   markdown: string,
   [index, offset, field = 'text']: readonly [number, number, string?],
   components: readonly AnyComponent[] = all,
+  imports: readonly ImportAdapter[] = typing,
 ): Editor {
-  const options = { now: () => 0, newId: counter('n'), components, codecs: hostCodecs };
+  const options = { now: () => 0, newId: counter('n'), components, imports, codecs: hostCodecs };
   const editor = editorOf(markdown, options);
   const blockId = [...editor.doc().blocks.keys()][index] ?? '';
   editor.store.set(editor.selection, { kind: 'text', blockId, field, from: offset, to: offset });
@@ -55,7 +58,9 @@ describe('block shortcuts', () => {
     expect(saved(editor)).toBe(undone);
   });
 
-  it.each<[string, string, [number, number, string?], string, string, AnyComponent[]?]>([
+  it.each<
+    [string, string, [number, number, string?], string, string, AnyComponent[]?, ImportAdapter[]?]
+  >([
     ['mid-text', 'ab\n', [0, 1], '- ', 'a- b\n'],
     ['Enter mid-text', '\\---\n', [0, 1], '\n', '\\-\n\n\\--\n'],
     ['in a heading', '# a\n', [0, 0], '- ', '# - a\n'],
@@ -72,8 +77,9 @@ describe('block shortcuts', () => {
     ['"> " in a quote', '> a\n', [1, 0], '> ', '> \\> a\n'],
     ['Enter after a language code refuses', '\\`\\`\\`a b\n', [0, 6], '\nx', '\\`\\`\\`a b\n\nx\n'],
     ['for a block the host does not list', 'a\n', [0, 0], '- ', '\\- a\n', []],
-  ])('types the keys as usual %s', (_, markdown, at, keys, expected, components) => {
-    const editor = editorAt(markdown, at, components);
+    ['without an import adapter', 'a\n', [0, 0], '- ', '\\- a\n', all, []],
+  ])('types the keys as usual %s', (_, markdown, at, keys, expected, components, imports) => {
+    const editor = editorAt(markdown, at, components, imports);
     press(editor, keys);
     expect(saved(editor)).toBe(expected);
   });

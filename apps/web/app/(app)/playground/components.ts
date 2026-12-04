@@ -1,5 +1,5 @@
 import { isLinkUrl } from '@fancyfolio/contracts';
-import { registryOf } from '@fancyfolio/editor';
+import { markdownImport, registryOf } from '@fancyfolio/editor';
 import { fromStored, toStored } from '@fancyfolio/editor/document';
 import { codecs as editorCodecs, fromMarkdown, toMarkdown } from '@fancyfolio/editor/markdown';
 import { portfolio } from '@fancyfolio/editor/portfolio';
@@ -12,6 +12,8 @@ export const components = portfolio({ safeSrc: (src) => sample.test(src) });
 export const codecs: Codecs<typeof components> = editorCodecs;
 
 const registry = registryOf(components, isLinkUrl);
+
+export const imports = [markdownImport({ registry, codecs })];
 
 export function storedOf(markdown: string): StoredDocument {
   let next = 0;

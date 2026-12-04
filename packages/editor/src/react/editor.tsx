@@ -11,7 +11,15 @@ import {
 } from 'react';
 import { registryOf } from '../core/registry.ts';
 import { createEditor } from '../core/store.ts';
-import type { AnyComponent, Editor, OnSave, Presence, Saving, Version } from '../core/types.ts';
+import type {
+  AnyComponent,
+  Editor,
+  ImportAdapter,
+  OnSave,
+  Presence,
+  Saving,
+  Version,
+} from '../core/types.ts';
 import { bindSelection } from '../dom/chrome.ts';
 import { bindEditor } from '../dom/field.ts';
 import { bindImages } from '../dom/image.ts';
@@ -109,14 +117,16 @@ export function createReactEditor({
   components,
   views,
   insert = texts,
+  imports,
 }: {
   readonly components: readonly AnyComponent[];
   readonly views: AnyViews;
   readonly insert?: readonly Insertion[];
+  readonly imports?: readonly ImportAdapter[];
 }): ComponentType<EditorProps> {
   const all: ViewMap = new Map(Object.entries({ ...shipped, ...views }));
   const registered = registryOf(components).components;
-  const base = { now: Date.now, newId: () => crypto.randomUUID(), components };
+  const base = { now: Date.now, newId: () => crypto.randomUUID(), components, imports };
   return function ReactEditor({
     ref,
     initialDoc,

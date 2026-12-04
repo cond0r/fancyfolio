@@ -12,6 +12,7 @@ import type {
   CollabAdapter,
   Editor,
   HeadingProps,
+  ImportAdapter,
   Json,
   MarkType,
   NoProps,
@@ -76,6 +77,7 @@ export type ReactEditorOptions<P extends readonly AnyComponent[]> = {
   readonly components: P;
   readonly views: HostViews<P>;
   readonly insert?: Insert<P>;
+  readonly imports?: readonly ImportAdapter[];
 };
 
 export type BlockChrome = {

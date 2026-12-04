@@ -9,6 +9,7 @@ import {
   codecs,
   components,
   markdownOf as exported,
+  imports,
   storedOf,
 } from '../app/(app)/playground/components.ts';
 import { body } from '../app/(app)/playground/fixture.ts';
@@ -92,6 +93,21 @@ describe('the playground fixture', () => {
     const { ids, blocks } = editor.doc();
     return { ids, blocks };
   };
+
+  it('turns a typed "- " into a list item through its import adapter', () => {
+    let count = 0;
+    const editor = markdownEditor('a\n', {
+      now: () => 0,
+      newId: () => `b${count++}`,
+      components,
+      codecs,
+      imports,
+    });
+    const [blockId = ''] = editor.doc().ids;
+    editor.store.set(editor.selection, { kind: 'text', blockId, field: 'text', from: 0, to: 0 });
+    for (const text of '- ') expect(editor.command('insertText', { text })).toBe(true);
+    expect(saved(editor)).toBe('- a\n');
+  });
 
   it('saves untouched byte-identically', () => {
     expect(saved(editorOf(body))).toBe(body);

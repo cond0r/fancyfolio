@@ -15,10 +15,11 @@ const loadComponents = () => (loaded ??= import('./components'));
 const Editor = dynamic(
   () =>
     Promise.all([import('@fancyfolio/editor/react'), loadComponents()]).then(
-      ([{ createReactEditor }, { components }]) =>
+      ([{ createReactEditor }, { components, imports }]) =>
         createReactEditor({
           components,
           views,
+          imports,
           insert: [
             { type: 'paragraph', props: {}, label: 'Text' },
             { type: 'heading', props: { level: 1 }, label: 'Heading 1' },

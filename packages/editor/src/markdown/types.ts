@@ -63,8 +63,6 @@ export type Codecs<P extends readonly AnyComponent[]> = {
 
 export type AnyCodecs = { readonly [type: string]: AnyCodec };
 
-export type CodecOptions = { readonly codecs?: AnyCodecs };
-
 export type ToMarkdown = { readonly registry?: Registry; readonly codecs?: AnyCodecs };
 
 export type FromMarkdown = ToMarkdown & { readonly newId: () => BlockId };

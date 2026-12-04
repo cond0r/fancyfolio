@@ -5,7 +5,14 @@ import '@fancyfolio/editor/chrome.css';
 import { toStored } from '@fancyfolio/editor/document';
 import type { Editor as Editing, OnSave, StoredDocument } from '@fancyfolio/editor/types';
 import dynamic from 'next/dynamic';
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import {
+  type ChangeEvent,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import type { connectRoom } from '../../../collab/liveblocks';
 import { views } from '../../../components/blocks/views';
 
@@ -168,6 +175,7 @@ export function Playground({
   readonly initialDoc: StoredDocument;
   readonly guest?: boolean;
 }) {
+  const [opened, setOpened] = useState({ doc: initialDoc, key: 0 });
   const commits = useRef<HTMLOutputElement>(null);
   const onRender = useCallback((id: string) => commits.current?.append(`${id} `), []);
   const saved = useRef<HTMLOutputElement>(null);
@@ -188,6 +196,16 @@ export function Playground({
     if (shown === null) return;
     loadComponents()
       .then(({ markdownOf }) => download(markdownOf(toStored(shown.doc()))))
+      .catch((error: unknown) => console.error(error));
+  }, []);
+  const importMarkdown = useCallback((event: ChangeEvent<HTMLInputElement>) => {
+    const [file] = event.currentTarget.files ?? [];
+    if (file === undefined) return;
+    Promise.all([file.text(), loadComponents()])
+      .then(([markdown, { storedOf }]) => {
+        latest.current = 1;
+        setOpened(({ key }) => ({ doc: storedOf(markdown), key: key + 1 }));
+      })
       .catch((error: unknown) => console.error(error));
   }, []);
   const room = useSyncExternalStore(unchanging, guest ? sharedOrGuestRoom : roomParam, unread);
@@ -211,8 +229,9 @@ export function Playground({
       <div className="pl-16 md:pl-2 [&_h1]:mb-6 [&_h1]:text-4xl [&_h1]:font-semibold [&_h2]:mt-5 [&_h2]:mb-3 [&_h2]:text-2xl [&_h2]:font-semibold [&_p]:mb-3 [&_pre]:mb-3 [&_pre]:font-mono [&_blockquote]:my-3 [&_blockquote]:border-l-4 [&_blockquote]:border-neutral-300 [&_blockquote]:pl-4 [&_hr]:my-6 [&_figure]:mt-3 [&_figure_p]:mt-3 [&_img]:max-w-full [&_aside]:mt-0 [&_aside]:pt-4">
         {room === null && (
           <Editor
+            key={opened.key}
             ref={editor}
-            initialDoc={initialDoc}
+            initialDoc={opened.doc}
             version="1"
             onSave={onSave}
             onRender={onRender}
@@ -233,6 +252,12 @@ export function Playground({
       <button type="button" onClick={exportMarkdown}>
         Export .md
       </button>
+      {room === null && (
+        <label>
+          Import .md
+          <input type="file" accept=".md,text/markdown" onChange={importMarkdown} />
+        </label>
+      )}
       <output ref={commits} hidden data-testid="commits" />
       <output ref={saved} hidden data-testid="saved" />
     </>

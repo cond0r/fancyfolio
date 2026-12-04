@@ -61,6 +61,7 @@ export type {
   Editor,
   EditorOptions,
   HeadingLevel,
+  ImportAdapter,
   Json,
   Mark,
   Marks,

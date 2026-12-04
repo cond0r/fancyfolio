@@ -34,6 +34,7 @@ describe('the package root', () => {
       'leafDirective',
       'list',
       'mapThrough',
+      'markdownImport',
       'placeOf',
       'quote',
       'registryOf',

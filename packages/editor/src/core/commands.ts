@@ -11,12 +11,12 @@ import type {
   DefaultHandlers,
   DocView,
   Handler,
+  Handlers,
   Mark,
   MarkType,
   Op,
   Parent,
   Place,
-  Registered,
   Result,
   Run,
   Selection,
@@ -60,12 +60,15 @@ function textOf(block: Block): string {
   return Object.values(block.fields).join('');
 }
 
-function caretAtEnd(doc: DocView, outer: Block): Selection {
-  const block = entered(doc, outer, true);
+export function caretAtEndOf(block: Block): Selection {
   const field = Object.keys(block.fields).at(-1);
   return field === undefined
     ? { kind: 'blocks', ids: [block.id] }
     : caret(block.id, field, (block.fields[field] ?? '').length);
+}
+
+function caretAtEnd(doc: DocView, outer: Block): Selection {
+  return caretAtEndOf(entered(doc, outer, true));
 }
 
 function codePointBefore(text: string, offset: number): number {
@@ -466,7 +469,7 @@ const defaults: DefaultHandlers = {
 };
 
 export function run<C extends keyof Commands>(
-  components: Iterable<Registered>,
+  components: Iterable<{ readonly commands?: Handlers }>,
   name: C,
   context: Context,
   args: Commands[C],

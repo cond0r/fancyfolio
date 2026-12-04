@@ -1,12 +1,12 @@
 import { atom, createStore, type PrimitiveAtom } from 'jotai/vanilla';
 import { selectAtom } from 'jotai/vanilla/utils';
 import { lowered, neighbours, presenceAfter, remapped } from './collab.ts';
-import { caretIn, run } from './commands.ts';
-import { fromStored, remainderOf, toStored } from './document.ts';
+import { caret, caretAtEndOf, caretIn, cleared, run } from './commands.ts';
+import { fromStored, maxText, remainderOf, toStored } from './document.ts';
 import { emptyHistory, record, redo, undo } from './history.ts';
 import { planAll } from './ops.ts';
 import { registryOf } from './registry.ts';
-import { parentsOf, relinked } from './tree.ts';
+import { parentsOf, placeOf, relinked } from './tree.ts';
 import type {
   Block,
   BlockId,
@@ -18,6 +18,7 @@ import type {
   EditorOptions,
   Mark,
   Op,
+  Parent,
   Planned,
   Presence,
   RemoteOp,
@@ -32,6 +33,24 @@ import type {
 const empty: Doc = { ids: [], blocks: new Map(), sources: new Map() };
 
 const unused = () => 'unused';
+
+function inserted(blocks: readonly Block[], parent: Parent, index: number): Op[] {
+  const slotted = new Map<BlockId, { readonly parent: Parent; readonly index: number }>();
+  for (const block of blocks) {
+    for (const [slot, children] of Object.entries(block.slots ?? {})) {
+      children.forEach((id, at) => {
+        slotted.set(id, { parent: { blockId: block.id, slot }, index: at });
+      });
+    }
+  }
+  let next = index;
+  return blocks.map((block) => {
+    const place = slotted.get(block.id) ?? { parent, index: next++ };
+    const slots =
+      block.slots && Object.fromEntries(Object.keys(block.slots).map((slot) => [slot, []]));
+    return { kind: 'insertBlock', block: { ...block, ...(slots && { slots }) }, ...place };
+  });
+}
 
 export function createEditor(stored: StoredDocument | undefined, options: EditorOptions): Editor {
   const registry = registryOf(options.components ?? [], options.safeHref);
@@ -51,7 +70,8 @@ export function createEditor(stored: StoredDocument | undefined, options: Editor
   const parents = parentsOf(initial);
   const selection = atom<Selection>({ kind: 'blocks', ids: [] });
   let history = emptyHistory;
-  const { collab } = options;
+  const { collab, imports = [] } = options;
+  const handlers = [...registry.components.values(), ...imports];
   const saveState = atom<SaveState>(refused === undefined ? 'idle' : { refused, readOnly: true });
   let saving =
     options.onSave === undefined || refused !== undefined
@@ -202,7 +222,63 @@ export function createEditor(stored: StoredDocument | undefined, options: Editor
       return typeof text === 'string' && text !== '' ? started(text, marks, newId()) : undefined;
     }
     const context = { doc: view, selection: store.get(selection), newId, shapeOf };
-    return run(registry.components.values(), name, context, args);
+    return run(handlers, name, context, args);
+  }
+
+  function pasted(text: string, newId: () => BlockId): Result {
+    const at = store.get(selection);
+    if (
+      at.kind !== 'text' ||
+      at.field !== 'text' ||
+      !text.includes('\n') ||
+      text.length > maxText
+    ) {
+      return undefined;
+    }
+    const place = placeOf(view, at.blockId);
+    const paragraph = view.blocks.get(at.blockId);
+    if (place === undefined || paragraph?.type !== 'paragraph') return undefined;
+    const { parent, index } = place;
+    const length = (paragraph.fields.text ?? '').length;
+    for (const { blocks } of imports) {
+      const read = blocks(text, newId);
+      const last = read?.at(-1);
+      if (read === undefined || last === undefined) continue;
+      if (at.from === 0 && at.to === length) {
+        const removed: Op = { kind: 'removeBlock', blockId: at.blockId };
+        return {
+          ops: [...inserted(read, parent, index + 1), removed],
+          selection: caretAtEndOf(last),
+        };
+      }
+      if (at.from === 0) {
+        return {
+          ops: [...cleared(at), ...inserted(read, parent, index)],
+          selection: caret(at.blockId, 'text', 0),
+        };
+      }
+      if (at.to === length) {
+        return {
+          ops: [...cleared(at), ...inserted(read, parent, index + 1)],
+          selection: caretAtEndOf(last),
+        };
+      }
+      const tail = newId();
+      const split: Op = {
+        kind: 'splitBlock',
+        blockId: at.blockId,
+        field: 'text',
+        offset: at.from,
+        newId: tail,
+        type: 'paragraph',
+        props: {},
+      };
+      return {
+        ops: [...cleared(at), split, ...inserted(read, parent, index + 1)],
+        selection: caret(tail, 'text', 0),
+      };
+    }
+    return undefined;
   }
 
   function accepted(ops: readonly Op[], newId: () => BlockId): Planned[] | undefined {
@@ -274,6 +350,24 @@ export function createEditor(stored: StoredDocument | undefined, options: Editor
     return pending;
   }
 
+  function applied(result: NonNullable<Result>, planned: Planned[]) {
+    if (result.ops.length > 0) step(result.ops, result.selection ?? store.get(selection), planned);
+    if (result.selection !== undefined) store.set(selection, result.selection);
+  }
+
+  function command<C extends keyof Commands>(name: C, args: Commands[C]): boolean {
+    if (!connected) return false;
+    const result = resolved(name, args, options.newId);
+    if (result === undefined) {
+      if (name === 'undo') return undoing();
+      return name === 'redo' && redoing();
+    }
+    const planned = result.ops.length === 0 ? [] : accepted(result.ops, options.newId);
+    if (planned === undefined) return false;
+    applied(result, planned);
+    return true;
+  }
+
   const first = view.blocks.get(view.ids[0] ?? '');
   if (first !== undefined) store.set(selection, caretIn(view, first));
   const unsubscribe = collab?.onRemote(receive);
@@ -285,19 +379,13 @@ export function createEditor(stored: StoredDocument | undefined, options: Editor
     selection,
     view,
     dispatch,
-    command(name, args) {
+    command,
+    paste(text) {
       if (!connected) return false;
-      const result = resolved(name, args, options.newId);
-      if (result === undefined) {
-        if (name === 'undo') return undoing();
-        return name === 'redo' && redoing();
-      }
-      if (result.ops.length > 0) {
-        const planned = accepted(result.ops, options.newId);
-        if (planned === undefined) return false;
-        step(result.ops, result.selection ?? store.get(selection), planned);
-      }
-      if (result.selection !== undefined) store.set(selection, result.selection);
+      const result = pasted(text, options.newId);
+      const planned = result && accepted(result.ops, options.newId);
+      if (result === undefined || planned === undefined) return command('insertText', { text });
+      applied(result, planned);
       return true;
     },
     can(name, args) {

@@ -90,7 +90,6 @@ export type {
 export type {
   AnyCodecs,
   Codec,
-  CodecOptions,
   Codecs,
   FromMarkdown,
   ToMarkdown,

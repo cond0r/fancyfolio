@@ -4,9 +4,9 @@ import { list } from '../src/core/list.ts';
 import { docOf } from '../src/core/model.ts';
 import { apply } from '../src/core/ops.ts';
 import { registryOf } from '../src/core/registry.ts';
-import { createEditor } from '../src/core/store.ts';
 import type { Block, BlockId, Doc, ListProps, Mark, Op, Parent } from '../src/core/types.ts';
 import { fromMarkdown, toMarkdown } from '../src/markdown/markdown.ts';
+import { editorOf } from './editor.ts';
 import {
   callout,
   counter,
@@ -155,7 +155,7 @@ describe('the stored depth', () => {
       [0, 0, 1, 0],
     ],
   ])('clamps the items after on %s in the same step', (_, op, ids, depths) => {
-    const editor = createEditor('- a\n  - b\n    - c\n- d\n', {
+    const editor = editorOf('- a\n  - b\n    - c\n- d\n', {
       now: () => 0,
       newId: counter(),
       components,

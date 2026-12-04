@@ -1,9 +1,8 @@
 import { atom, createStore, type PrimitiveAtom } from 'jotai/vanilla';
 import { selectAtom } from 'jotai/vanilla/utils';
-import { fromMarkdown, toMarkdown } from '../markdown/markdown.ts';
-import type { CodecOptions } from '../markdown/types.ts';
-import { inserts, lowered, neighbours, presenceAfter, remapped } from './collab.ts';
+import { lowered, neighbours, presenceAfter, remapped } from './collab.ts';
 import { caretIn, run } from './commands.ts';
+import { fromStored, remainderOf, toStored } from './document.ts';
 import { emptyHistory, record, redo, undo } from './history.ts';
 import { planAll } from './ops.ts';
 import { registryOf } from './registry.ts';
@@ -27,17 +26,24 @@ import type {
   SaveState,
   Selection,
   Shape,
+  StoredDocument,
 } from './types.ts';
 
 const empty: Doc = { ids: [], blocks: new Map(), sources: new Map() };
 
-export function createEditor(source: string | Doc, options: EditorOptions & CodecOptions): Editor {
+const unused = () => 'unused';
+
+export function createEditor(stored: StoredDocument | undefined, options: EditorOptions): Editor {
   const registry = registryOf(options.components ?? [], options.safeHref);
   const store = createStore();
+  const opened = stored === undefined ? undefined : fromStored(stored, registry, options.newId);
+  const refused = opened?.ok === false ? opened : undefined;
   const initial =
-    typeof source === 'string'
-      ? fromMarkdown(source, { registry, codecs: options.codecs, newId: options.newId })
-      : empty;
+    opened === undefined
+      ? empty
+      : opened.ok
+        ? opened.doc
+        : (remainderOf(stored, opened, registry, options.newId) ?? empty);
   const ids = atom(initial.ids);
   const blocks = new Map<BlockId, PrimitiveAtom<Block>>();
   for (const [id, block] of initial.blocks) blocks.set(id, atom(block));
@@ -46,13 +52,15 @@ export function createEditor(source: string | Doc, options: EditorOptions & Code
   const selection = atom<Selection>({ kind: 'blocks', ids: [] });
   let history = emptyHistory;
   const { collab } = options;
-  const saveState = atom<SaveState>('idle');
+  const saveState = atom<SaveState>(refused === undefined ? 'idle' : { refused, readOnly: true });
   let saving =
-    options.onSave === undefined ? undefined : { onSave: options.onSave, version: options.version };
+    options.onSave === undefined || refused !== undefined
+      ? undefined
+      : { onSave: options.onSave, version: options.version };
   let pending: Promise<SaveOutcome> | undefined;
   let revision = 0;
   const others = atom<readonly Presence[]>([]);
-  let connected = true;
+  let connected = refused === undefined;
   let receiving = false;
 
   const view: DocView = {
@@ -231,21 +239,21 @@ export function createEditor(source: string | Doc, options: EditorOptions & Code
     return { ids: order, blocks: all, sources: initial.sources };
   }
 
-  const check = () => toMarkdown(doc(), { registry, codecs: options.codecs });
-
   function persist(): Promise<SaveOutcome> {
     if (pending !== undefined) return pending;
+    if (refused !== undefined) return Promise.resolve(refused);
     if (saving === undefined) return Promise.reject(new Error('the editor has no onSave'));
-    const checked = check();
+    const document = toStored(doc());
+    const checked = fromStored(document, registry, unused);
     if (!checked.ok) {
-      store.set(saveState, 'failed');
+      store.set(saveState, { refused: checked, readOnly: false });
       return Promise.resolve(checked);
     }
     store.set(saveState, 'saving');
     const { onSave, version } = saving;
     const saved = revision;
     pending = Promise.resolve()
-      .then(() => onSave(checked.markdown, version))
+      .then(() => onSave(document, version))
       .then(
         (stored) => {
           if (!stored.ok) store.set(saveState, 'stale');
@@ -266,8 +274,6 @@ export function createEditor(source: string | Doc, options: EditorOptions & Code
     return pending;
   }
 
-  const seed = typeof source === 'string' ? [] : inserts(source);
-  if (seed.length > 0) commit(seed);
   const first = view.blocks.get(view.ids[0] ?? '');
   if (first !== undefined) store.set(selection, caretIn(view, first));
   const unsubscribe = collab?.onRemote(receive);
@@ -306,7 +312,6 @@ export function createEditor(source: string | Doc, options: EditorOptions & Code
     undo: undoing,
     redo: redoing,
     doc,
-    markdown: check,
     saveState,
     save: persist,
     get receiving() {

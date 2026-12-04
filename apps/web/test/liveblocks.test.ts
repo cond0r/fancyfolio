@@ -1,6 +1,14 @@
 import type { RoomSeed } from '@fancyfolio/contracts';
-import { createEditor } from '@fancyfolio/editor';
-import { codecs, components, convergence, errors, safeHref } from '@fancyfolio/editor/testing';
+import { toStored } from '@fancyfolio/editor/document';
+import {
+  codecs,
+  components,
+  convergence,
+  editorOf,
+  errors,
+  exportOf,
+  safeHref,
+} from '@fancyfolio/editor/testing';
 import type { Doc, OnSave, Presence } from '@fancyfolio/editor/types';
 import { createClient, LiveMap, LiveObject, LiveText, type Room } from '@liveblocks/client';
 import { afterAll, beforeAll, expect, it, onTestFinished, vi } from 'vitest';
@@ -64,17 +72,16 @@ const options = (prefix: string, onSave?: OnSave) => ({
   now: () => 0,
   newId: counter(prefix),
   components,
-  codecs,
   safeHref,
   seed,
   onSave,
 });
 
-const join = (id: string, prefix: string, markdown = '', onSave?: OnSave) =>
-  joinRoom(enter(id), markdown, 'v1', options(prefix, onSave));
-
 const pageOf = (markdown: string) =>
-  createEditor(markdown, { now: () => 0, newId: counter('b'), components, codecs, safeHref }).doc();
+  editorOf(markdown, { now: () => 0, newId: counter('b'), components, codecs, safeHref }).doc();
+
+const join = (id: string, prefix: string, page = pageOf(''), onSave?: OnSave) =>
+  joinRoom(enter(id), toStored(page), 'v1', options(prefix, onSave));
 
 async function openRoom(count: number, source: Doc) {
   const id = newRoom();
@@ -144,7 +151,7 @@ it('drops an invalid record or block with one console.error on every editor', as
   const joiner = await session.joiner();
   expect(errors).toHaveBeenCalledTimes(12);
   for (const editor of [...session.peers.map((peer) => peer.editor), joiner]) {
-    expect(editor.markdown()).toEqual({ ok: true, markdown: 'Kept.\n' });
+    expect(exportOf(editor)).toEqual({ ok: true, markdown: 'Kept.\n' });
   }
 });
 
@@ -171,29 +178,32 @@ it('keeps the text and no mark of hostile attributes on every editor and joiner'
   expect(errors).not.toHaveBeenCalled();
 });
 
-it('starts two joiners of an empty room on the same blocks and reads the page marks', async () => {
+it('seeds an empty room from the document for two joiners and reads the page marks', async () => {
   const id = newRoom();
   const markdown = '**Bold** and [a link](https://example.test/a).\n';
-  const [a, b] = await Promise.all([join(id, 'a', markdown), join(id, 'b', markdown)]);
-  expect(b.doc().blocks).toEqual(a.doc().blocks);
-  const joiner = await join(id, 'j', markdown);
-  expect(joiner.doc().blocks).toEqual(a.doc().blocks);
-  expect(joiner.markdown()).toEqual({ ok: true, markdown });
+  const page = pageOf(markdown);
+  const [a, b] = await Promise.all([join(id, 'a', page), join(id, 'b', page)]);
+  expect(a.doc().blocks).toEqual(page.blocks);
+  expect(b.doc().blocks).toEqual(page.blocks);
+  const joiner = await join(id, 'j', page);
+  expect(joiner.doc().blocks).toEqual(page.blocks);
+  expect(exportOf(joiner)).toEqual({ ok: true, markdown });
 });
 
 it('saves with the room version and refuses a version issued outside the room', async () => {
   const id = newRoom();
   let current = 'v1';
   const sent: string[] = [];
-  const onSave: OnSave = async (_markdown, version) => {
+  const onSave: OnSave = async (_doc, version) => {
     sent.push(version);
     if (version !== current) return { ok: false, reason: 'stale' };
     current = `v${sent.length + 1}`;
     return { ok: true, version: current };
   };
   const [roomA, roomB] = [enter(id), enter(id)];
-  const a = await joinRoom(roomA, 'Text.\n', 'v1', options('a', onSave));
-  const b = await joinRoom(roomB, 'Text.\n', 'v1', options('b', onSave));
+  const text = toStored(pageOf('Text.\n'));
+  const a = await joinRoom(roomA, text, 'v1', options('a', onSave));
+  const b = await joinRoom(roomB, text, 'v1', options('b', onSave));
   const versionIn = (room: typeof roomA) => room.getStorageSnapshot()?.get('version');
   expect(await a.save()).toEqual({ ok: true, version: 'v2' });
   await vi.waitFor(() => expect(versionIn(roomB)).toBe('v2'));

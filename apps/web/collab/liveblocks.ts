@@ -1,9 +1,9 @@
 import { type RoomSeed, roomSeed } from '@fancyfolio/contracts';
-import { createEditor } from '@fancyfolio/editor';
+import { createEditor, registryOf } from '@fancyfolio/editor';
+import { fromStored } from '@fancyfolio/editor/document';
 import type {
   Block,
   BlockId,
-  CodecOptions,
   Doc,
   Editor,
   EditorOptions,
@@ -16,6 +16,7 @@ import type {
   RemoteOp,
   Saving,
   Span,
+  StoredDocument,
   Version,
 } from '@fancyfolio/editor/types';
 import {
@@ -635,14 +636,10 @@ export function liveblocksAdapter(room: Room): Collab {
   };
 }
 
-type JoinOptions = Omit<EditorOptions, 'collab' | 'version' | 'onSave'> &
-  CodecOptions & {
-    readonly seed: (request: {
-      readonly room: string;
-      readonly seed: RoomSeed;
-    }) => Promise<Response>;
-    readonly onSave?: OnSave;
-  };
+type JoinOptions = Omit<EditorOptions, 'collab' | 'version' | 'onSave'> & {
+  readonly seed: (request: { readonly room: string; readonly seed: RoomSeed }) => Promise<Response>;
+  readonly onSave?: OnSave;
+};
 
 function bounded<T>(work: Promise<T>, what: string): Promise<T> {
   const signal = AbortSignal.timeout(ROOM_TIMEOUT_MS);
@@ -670,14 +667,16 @@ function seeded(room: Room, root: LiveObject<LsonObject>): Promise<void> {
 
 export async function connectRoom(
   room: Room,
-  markdown: string,
+  initialDoc: StoredDocument,
   version: Version,
   { seed, onSave, ...editing }: JoinOptions,
 ): Promise<{ readonly collab: Collab } & Saving> {
   const { root } = await bounded(room.getStorage(), 'Room storage');
   if (root.get('blocks') === undefined) {
-    const page = createEditor(markdown, editing).doc();
-    const response = await seed({ room: room.id, seed: seedOf(page, version) });
+    const registry = registryOf(editing.components ?? [], editing.safeHref);
+    const page = fromStored(initialDoc, registry, editing.newId);
+    if (!page.ok) throw new Error(`Room seed refused: ${page.reason}`);
+    const response = await seed({ room: room.id, seed: seedOf(page.doc, version) });
     if (response.status !== 200 && response.status !== 409) {
       throw new Error(`Room seed refused: ${response.status}`);
     }
@@ -691,8 +690,8 @@ export async function connectRoom(
     return stored;
   };
   if (onSave === undefined) return { collab };
-  const saving: OnSave = async (text) => {
-    const stored = await onSave(text, current());
+  const saving: OnSave = async (doc) => {
+    const stored = await onSave(doc, current());
     if (stored.ok)
       room.history.disable(() => room.batch(() => root.set('version', stored.version)));
     return stored;
@@ -702,14 +701,11 @@ export async function connectRoom(
 
 export async function joinRoom(
   room: Room,
-  markdown: string,
+  initialDoc: StoredDocument,
   version: Version,
   options: JoinOptions,
 ): Promise<Editor> {
   const { seed: _seed, onSave: _onSave, ...editing } = options;
-  const joined = await connectRoom(room, markdown, version, options);
-  return createEditor(
-    { ids: [], blocks: new Map(), sources: new Map() },
-    { ...editing, ...joined },
-  );
+  const joined = await connectRoom(room, initialDoc, version, options);
+  return createEditor(undefined, { ...editing, ...joined });
 }

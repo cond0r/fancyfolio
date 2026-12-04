@@ -378,7 +378,6 @@ export type Editor = {
   undo(): boolean;
   redo(): boolean;
   doc(): Doc;
-  markdown(): SaveResult;
   readonly saveState: Atom<SaveState>;
   save(): Promise<SaveOutcome>;
   readonly receiving: boolean;
@@ -394,15 +393,21 @@ export type Stored =
   | { readonly ok: true; readonly version: Version }
   | { readonly ok: false; readonly reason: 'stale' };
 
-export type OnSave = (markdown: string, version: Version) => Promise<Stored>;
+export type OnSave = (doc: StoredDocument, version: Version) => Promise<Stored>;
 
 export type Saving =
   | { readonly version: Version; readonly onSave: OnSave }
   | { readonly version?: undefined; readonly onSave?: undefined };
 
-export type SaveState = 'idle' | 'saving' | 'saved' | 'stale' | 'failed';
+export type SaveState =
+  | 'idle'
+  | 'saving'
+  | 'saved'
+  | 'stale'
+  | 'failed'
+  | { readonly refused: Refused; readonly readOnly: boolean };
 
-export type SaveOutcome = Stored | Exclude<SaveResult, { readonly ok: true }>;
+export type SaveOutcome = Stored | Refused;
 
 export type EditorOptions = {
   readonly now: () => number;

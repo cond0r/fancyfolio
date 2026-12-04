@@ -1,6 +1,6 @@
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { docOf } from '../src/core/model.ts';
-import { createEditor } from '../src/core/store.ts';
+import { registryOf } from '../src/core/registry.ts';
 import type {
   AnyComponent,
   CollabAdapter,
@@ -10,6 +10,8 @@ import type {
   Op,
   RemoteOp,
 } from '../src/core/types.ts';
+import { toMarkdown } from '../src/markdown/markdown.ts';
+import { editorOf } from './editor.ts';
 import {
   callout,
   counter,
@@ -40,6 +42,7 @@ const exclaimed: AnyComponent = {
   transform: (op) => (op.kind === 'insertText' && op.text === '?' ? [{ ...op, text: '!' }] : []),
 };
 export const components = [exclaimed, marked];
+export { editorOf, markdownOf } from './editor.ts';
 export { hostCodecs as codecs, safeHref };
 export const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
 
@@ -56,8 +59,12 @@ export const at = (blockId: string, offset: number) =>
 export const replaced = (text: string) => page.replace('Before.', text);
 export const blank = { type: 'callout', props: { tone: 'info' } };
 
+const registry = registryOf(components, safeHref);
+export const exportOf = (editor: Editor) =>
+  toMarkdown(editor.doc(), { registry, codecs: hostCodecs });
+
 const docFrom = (markdown: string) =>
-  createEditor(markdown, {
+  editorOf(markdown, {
     now: () => 0,
     newId: counter(),
     components,
@@ -76,14 +83,14 @@ export function convergence(open: Open, runs = seeds.length) {
       await vi.waitFor(
         () => {
           for (const { editor } of session.peers) {
-            expect(editor.markdown()).toEqual(room.markdown());
+            expect(exportOf(editor)).toEqual(exportOf(room));
             expect(editor.doc().blocks).toEqual(room.doc().blocks);
           }
         },
         { timeout: 10_000, interval: 20 },
       );
       expect(errors).not.toHaveBeenCalled();
-      return room.markdown();
+      return exportOf(room);
     };
     return { all: session.peers, converged, session };
   }

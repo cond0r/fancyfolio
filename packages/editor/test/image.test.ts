@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 import { image } from '../src/core/image.ts';
 import { registryOf } from '../src/core/registry.ts';
-import { createEditor } from '../src/core/store.ts';
 import type { Block, Doc, Op, RemoteOp } from '../src/core/types.ts';
 import { imagePicks } from '../src/dom/image.ts';
 import { fromMarkdown, toMarkdown } from '../src/markdown/markdown.ts';
+import { editorOf } from './editor.ts';
 import { callout, counter, hostCodecs, seeded, seeds } from './generate.ts';
 
 const shot = '/uploads/shot.png';
@@ -131,13 +131,13 @@ describe('an unsafe image source', () => {
       redo: () => false,
     };
     const body = `![Alt](${shot})\n`;
-    const local = createEditor(body, {
+    const local = editorOf(body, {
       now: () => 0,
       newId: counter(),
       components,
       codecs: hostCodecs,
     });
-    const joined = createEditor(body, {
+    const joined = editorOf(body, {
       now: () => 0,
       newId: counter(),
       components,
@@ -155,7 +155,7 @@ describe('an unsafe image source', () => {
 });
 
 function picking(body: string) {
-  const editor = createEditor(body, {
+  const editor = editorOf(body, {
     now: () => 0,
     newId: counter(),
     components,

@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { list } from '../src/core/list.ts';
-import { createEditor } from '../src/core/store.ts';
 import type { Editor } from '../src/core/types.ts';
+import { editorOf, markdownOf } from './editor.ts';
 import { callout, counter, hostCodecs } from './generate.ts';
 
 type Step = 'insertBreak' | 'deleteBackward' | 'indent' | 'outdent' | { readonly typed: string };
 
 function editorAt(markdown: string, index: number, offset: number, to = offset): Editor {
-  const editor = createEditor(markdown, {
+  const editor = editorOf(markdown, {
     now: () => 0,
     newId: counter('n'),
     components: [list, callout],
@@ -20,7 +20,7 @@ function editorAt(markdown: string, index: number, offset: number, to = offset):
 }
 
 function saved(editor: Editor): string {
-  const result = editor.markdown();
+  const result = markdownOf(editor);
   if (!result.ok) throw new Error(`save refused: ${JSON.stringify(result)}`);
   return result.markdown;
 }

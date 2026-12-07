@@ -1,3 +1,4 @@
+import type { Atom } from 'jotai/vanilla';
 import type { ComponentType, ReactNode, Ref } from 'react';
 import type { code } from '../core/code.ts';
 import type { divider } from '../core/divider.ts';
@@ -133,6 +134,19 @@ export type ChromeProps = {
   readonly editor: Editor;
   readonly insert: readonly Insertion[];
   readonly render: RenderBlockChrome | undefined;
+};
+
+export type SettingsProps = {
+  readonly editor: Editor;
+  readonly block: Atom<Block>;
+  readonly components: ReadonlyMap<string, Registered>;
+};
+
+export type FieldSettingProps = {
+  readonly editor: Editor;
+  readonly block: Block;
+  readonly field: string;
+  readonly label: string;
 };
 
 export type Look = {

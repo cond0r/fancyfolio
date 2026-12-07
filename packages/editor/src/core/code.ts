@@ -8,6 +8,7 @@ export const code: Component<'code', NoProps, 'language' | 'text'> = {
   fields: ['language', 'text'],
   labels: { language: 'Code language', text: 'Code' },
   accepts: { language: (text) => /^[A-Za-z0-9_+#.-]{0,32}$/.test(text) },
+  settings: [{ field: 'language', label: 'Language' }],
   commands: {
     insertBreak(context) {
       const { doc, selection } = context;

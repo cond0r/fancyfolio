@@ -108,6 +108,16 @@ export const list: Component<'listItem', ListProps, 'text'> = {
   fields: ['text'],
   labels: { text: 'List item' },
   marks: ['text'],
+  settings: [
+    {
+      prop: 'ordered',
+      label: 'List style',
+      options: [
+        { value: false, label: 'Bulleted' },
+        { value: true, label: 'Numbered' },
+      ],
+    },
+  ],
   commands: {
     insertBreak(context) {
       const at = itemAt(context);

@@ -16,5 +16,9 @@ export function image({
     props: schema(isImageProps),
     fields: ['caption', 'alt'],
     labels: { caption: 'Caption', alt: 'Alt text' },
+    settings: [
+      { field: 'alt', label: 'Alt text' },
+      { field: 'caption', label: 'Caption' },
+    ],
   };
 }

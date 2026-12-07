@@ -29,6 +29,16 @@ export const callout: Component<'callout', CalloutProps, never, 'body'> = {
   fields: [],
   labels: {},
   slots: ['body'],
+  settings: [
+    {
+      prop: 'tone',
+      label: 'Tone',
+      options: [
+        { value: 'info', label: 'Info' },
+        { value: 'warning', label: 'Warning' },
+      ],
+    },
+  ],
 };
 
 export function portfolio({ safeSrc }: { readonly safeSrc: SafeSrc }) {

@@ -14,4 +14,11 @@ export const heading: Component<'heading', HeadingProps, 'text'> = {
   fields: ['text'],
   labels: { text: 'Heading' },
   marks: ['text'],
+  settings: [
+    {
+      prop: 'level',
+      label: 'Level',
+      options: [1, 2, 3, 4, 5, 6].map((level) => ({ value: level, label: `Heading ${level}` })),
+    },
+  ],
 };

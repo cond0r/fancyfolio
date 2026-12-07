@@ -328,6 +328,38 @@
   color: var(--ff-accent);
 }
 
+:where([data-ff-panel]:popover-open) {
+  display: grid;
+  gap: 8px;
+  padding: 8px;
+}
+
+:where([data-ff-panel] label) {
+  display: grid;
+  gap: 4px;
+  color: var(--ff-muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+:where([data-ff-panel] :is(select, input)) {
+  box-sizing: border-box;
+  width: 100%;
+  height: 32px;
+  border: 1px solid var(--ff-border);
+  border-radius: 4px;
+  padding: 0 8px;
+  background: var(--ff-surface);
+  color: var(--ff-text);
+  font: inherit;
+  font-size: 14px;
+}
+
+:where([data-ff-panel] :is(select, input):focus-visible) {
+  outline: 2px solid var(--ff-accent);
+  outline-offset: -1px;
+}
+
 :where([data-ff-handle]:hover, [data-ff-insert]:hover, [data-ff-grip]:hover) {
   background: var(--ff-chrome-fill-hover);
   color: var(--ff-chrome-icon-hover);

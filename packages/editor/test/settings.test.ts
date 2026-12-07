@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { fromStored } from '../src/core/document.ts';
 import { heading } from '../src/core/heading.ts';
 import { registryOf } from '../src/core/registry.ts';
+import { createEditor } from '../src/core/store.ts';
 import type { Editor } from '../src/core/types.ts';
 import { portfolio } from '../src/portfolio.ts';
+import { entriesOf } from '../src/react/chrome.tsx';
 import { changeProp, replaceField } from '../src/react/settings.tsx';
 import { editorOf } from './editor.ts';
 import format1 from './fixtures/format-1.json' with { type: 'json' };
@@ -72,4 +74,20 @@ describe('block settings', () => {
     expect(typed(editor, 'code', 'Language', 'tsx')).toBe(true);
     expect(editor.view.blocks.get('code')?.fields.language).toBe('tsx');
   });
+
+  it.each([
+    ['an editable editor enables', fixture, true],
+    ['a read-only editor disables', readOnly, false],
+  ])('%s Settings in the block menu', (_, open, enabled) => {
+    const editor = open();
+    const registered = registryOf(components, safeHref).components;
+    const { actions } = entriesOf(editor, [], registered, () => undefined);
+    expect(actions.find(({ label }) => label === 'Settings')?.can('h1')).toBe(enabled);
+  });
 });
+
+function readOnly(): Editor {
+  const unknown = { id: 'x', type: 'unknown', props: {}, fields: {} };
+  const stored = { ...format1, blocks: [...format1.blocks, unknown] };
+  return createEditor(stored, { now: () => 0, newId: counter('n'), components, safeHref });
+}

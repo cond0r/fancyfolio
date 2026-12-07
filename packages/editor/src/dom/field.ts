@@ -145,7 +145,7 @@ export function bindField(field: HTMLElement, editor: Editor, blockId: BlockId, 
     const mine = selection.kind === 'text' && selection.blockId === blockId;
     if (root !== null && focused && mine && selection.field === name) place(root, selection);
   };
-  keep(root?.contains(field.ownerDocument.activeElement) ?? false);
+  keep(root !== null && editsIn(root, field.ownerDocument.activeElement));
   return editor.store.sub(block, () => {
     show();
     // Remote apply writes the remapped selection only after the block.

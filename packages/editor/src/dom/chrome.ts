@@ -84,6 +84,9 @@ export function bindChrome(
         : [];
     },
   );
+  const panel = chrome.querySelector<HTMLElement>('[data-ff-panel]');
+  const popovers =
+    handle === null || panel === null ? menus : [...menus, { invoker: handle, menu: panel }];
   let pinned: BlockId | undefined;
 
   const focused = () => {
@@ -112,7 +115,7 @@ export function bindChrome(
   root.addEventListener('pointerleave', onPointerLeave, options);
   chrome.addEventListener('keydown', (event) => saveOn(event, editor), options);
 
-  const shown = () => menus.find(({ menu }) => menu.matches(':popover-open'));
+  const shown = () => popovers.find(({ menu }) => menu.matches(':popover-open'));
 
   const follow = () => {
     const open = shown();
@@ -181,6 +184,37 @@ export function bindChrome(
     menu.addEventListener('beforetoggle', onBeforeToggle, options);
     menu.addEventListener('toggle', onToggle, options);
     menu.addEventListener('keydown', onMenuKeyDown, options);
+  }
+
+  if (handle !== null && panel !== null) {
+    let returning = false;
+    const onBeforeToggle = (event: ToggleEvent) => {
+      if (event.newState !== 'open') {
+        returning = panel.contains(document.activeElement);
+        return;
+      }
+      pin(pinned ?? chrome.dataset.ffTarget);
+      requestAnimationFrame(follow);
+    };
+    const onToggle = (event: ToggleEvent) => {
+      if (event.newState === 'open') {
+        panel.querySelector<HTMLElement>('select, input')?.focus();
+        return;
+      }
+      if (shown() !== undefined) return;
+      if (!returning) {
+        pin(undefined);
+        place(root, store.get(editor.selection));
+        return;
+      }
+      handle.focus();
+      const release = () => {
+        if (shown() === undefined) pin(undefined);
+      };
+      handle.addEventListener('blur', release, { once: true, signal: controller.signal });
+    };
+    panel.addEventListener('beforetoggle', onBeforeToggle, options);
+    panel.addEventListener('toggle', onToggle, options);
   }
 
   const unsubscribe = store.sub(editor.selection, () => {

@@ -132,6 +132,7 @@ export type BlockProps = {
 
 export type ChromeProps = {
   readonly editor: Editor;
+  readonly components: ReadonlyMap<string, Registered>;
   readonly insert: readonly Insertion[];
   readonly render: RenderBlockChrome | undefined;
 };

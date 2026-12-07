@@ -169,7 +169,10 @@ function bindSlash(list: HTMLElement, editor: Editor, choices: readonly Entry[])
   };
 }
 
-export const Slash = memo(function Slash({ editor, insert }: Omit<ChromeProps, 'render'>) {
+export const Slash = memo(function Slash({
+  editor,
+  insert,
+}: Omit<ChromeProps, 'render' | 'components'>) {
   const id = useId();
   const choices = useMemo(
     () =>

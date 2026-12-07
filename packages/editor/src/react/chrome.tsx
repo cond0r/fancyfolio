@@ -1,12 +1,13 @@
-import { type MouseEvent, memo, useCallback, useId, useMemo, useRef } from 'react';
+import { type MouseEvent, memo, useCallback, useId, useMemo, useRef, useState } from 'react';
 import { childrenOf, placeOf } from '../core/tree.ts';
-import type { Block, BlockId, Commands, Editor } from '../core/types.ts';
+import type { Block, BlockId, Commands, Editor, Registered } from '../core/types.ts';
 import { bindChrome, choose } from '../dom/chrome.ts';
 import { bindDrag } from '../dom/drag.ts';
 import { deleteBlock } from '../dom/field.ts';
 import { bindOverlay } from '../dom/overlay.ts';
 import { place } from '../dom/selection.ts';
 import { Icon, iconOf, iconPaths } from './icons.tsx';
+import { Settings } from './settings.tsx';
 import type { ChromeProps, Entry, Insertion, Look } from './types.ts';
 
 const entries = new WeakMap<Element, Entry>();
@@ -56,7 +57,18 @@ export function entry<C extends Exclude<keyof Commands, 'undo' | 'redo'>>(
   };
 }
 
-function entriesOf(editor: Editor, insert: readonly Insertion[]) {
+export function entriesOf(
+  editor: Editor,
+  insert: readonly Insertion[],
+  components: ReadonlyMap<string, Registered>,
+  openSettings: (blockId: BlockId) => void,
+) {
+  const configurable = (blockId: BlockId) => {
+    const state = editor.store.get(editor.saveState);
+    const type = editor.view.blocks.get(blockId)?.type;
+    const settings = components.get(type ?? '')?.settings?.length ?? 0;
+    return !(typeof state === 'object' && state.readOnly) && settings > 0;
+  };
   const moving =
     (direction: -1 | 1) =>
     (blockId: BlockId): Commands['moveBlockTo'] | undefined => {
@@ -77,6 +89,12 @@ function entriesOf(editor: Editor, insert: readonly Insertion[]) {
       })),
     ),
     actions: [
+      {
+        label: 'Settings',
+        iconPath: iconPaths.cog,
+        can: configurable,
+        run: (_: HTMLElement, blockId: BlockId) => openSettings(blockId),
+      },
       entry(
         editor,
         { label: 'Duplicate', iconPath: iconPaths.duplicate },
@@ -152,10 +170,20 @@ const Item = memo(function Item({ entry }: { readonly entry: Entry }) {
   );
 });
 
-export const Chrome = memo(function Chrome({ editor, insert, render }: ChromeProps) {
+export const Chrome = memo(function Chrome({ editor, components, insert, render }: ChromeProps) {
   const element = useRef<HTMLDivElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
   const [menu, inserting] = [useId(), useId()];
-  const { kinds, actions, inserts } = useMemo(() => entriesOf(editor, insert), [editor, insert]);
+  const [configured, setConfigured] = useState<BlockId>();
+  const { kinds, actions, inserts } = useMemo(
+    () =>
+      entriesOf(editor, insert, components, (blockId) => {
+        setConfigured(blockId);
+        panel.current?.showPopover();
+      }),
+    [editor, insert, components],
+  );
+  const shown = configured === undefined ? undefined : editor.blocks.get(configured);
   const bind = useCallback(
     (layer: HTMLDivElement) => {
       const labelOf = labelsOf(insert);
@@ -213,6 +241,18 @@ export const Chrome = memo(function Chrome({ editor, insert, render }: ChromePro
         {inserts.map((item) => (
           <Item key={item.label} entry={item} />
         ))}
+      </div>
+      <div
+        ref={panel}
+        popover="auto"
+        role="dialog"
+        aria-label="Block settings"
+        data-ff-menu=""
+        data-ff-panel=""
+      >
+        {shown !== undefined && (
+          <Settings key={configured} editor={editor} block={shown} components={components} />
+        )}
       </div>
     </>
   );

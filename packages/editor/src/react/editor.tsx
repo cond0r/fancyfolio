@@ -89,7 +89,7 @@ function Surface({
         />
       ))}
       {ids.length === 0 && <Placeholder />}
-      <Chrome editor={editor} insert={offered} render={renderBlockChrome} />
+      <Chrome editor={editor} components={components} insert={offered} render={renderBlockChrome} />
       <div ref={peers} data-ff-presence="" aria-hidden="true" />
       <Status editor={editor} />
       <span data-ff-live="" aria-live="polite" />

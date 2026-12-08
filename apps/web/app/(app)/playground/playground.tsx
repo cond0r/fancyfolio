@@ -14,72 +14,11 @@ import {
   useSyncExternalStore,
 } from 'react';
 import type { connectRoom } from '../../../collab/liveblocks';
-import { views } from '../../../components/blocks/views';
 
-let loaded: Promise<typeof import('./components')> | undefined;
-const loadComponents = () => (loaded ??= import('./components'));
+let loaded: Promise<typeof import('./editor')> | undefined;
+const loadEditor = () => (loaded ??= import('./editor'));
 
-const Editor = dynamic(
-  () =>
-    Promise.all([import('@fancyfolio/editor/react'), loadComponents()]).then(
-      ([{ createReactEditor }, { components, imports }]) =>
-        createReactEditor({
-          components,
-          views,
-          imports,
-          insert: [
-            { type: 'paragraph', props: {}, label: 'Text' },
-            { type: 'heading', props: { level: 1 }, label: 'Heading 1' },
-            { type: 'heading', props: { level: 2 }, label: 'Heading 2' },
-            { type: 'heading', props: { level: 3 }, label: 'Heading 3' },
-            {
-              type: 'listItem',
-              props: { ordered: false, depth: 0 },
-              label: 'Bulleted list',
-              iconPath: 'M6.5 4.5h7M6.5 8h7M6.5 11.5h7M3 4.5h.01M3 8h.01M3 11.5h.01',
-            },
-            {
-              type: 'listItem',
-              props: { ordered: true, depth: 0 },
-              label: 'Numbered list',
-              iconPath: 'M6.5 4.5h7M6.5 8h7M6.5 11.5h7M2.5 3.5 3.5 3v3M2.5 10h1.5l-1.5 2h1.5',
-            },
-            {
-              type: 'quote',
-              props: {},
-              label: 'Quote',
-              iconPath: 'M3.5 3.5v9M6.5 5.5h6M6.5 8h6M6.5 10.5h4',
-            },
-            {
-              type: 'code',
-              props: {},
-              label: 'Code',
-              iconPath: 'M5.5 4.5 2 8l3.5 3.5M10.5 4.5 14 8l-3.5 3.5',
-            },
-            { type: 'divider', props: {}, label: 'Divider', iconPath: 'M2.5 8h11' },
-            {
-              type: 'metric',
-              props: {},
-              label: 'Metric',
-              iconPath: 'M3.5 12.5v-3M8 12.5v-9M12.5 12.5v-6',
-            },
-            {
-              type: 'callout',
-              props: { tone: 'info' },
-              label: 'Callout',
-              iconPath: 'M3.5 3.5h9v7h-5l-3 2.5v-2.5h-1zM8 6v1.5',
-            },
-            {
-              type: 'image',
-              props: { src: '' },
-              label: 'Image',
-              iconPath: 'M2.5 3.5h11v9h-11zM2.5 10.5l3-3 3 3 2-2 3 3M10.5 6h.01',
-            },
-          ],
-        }),
-    ),
-  { ssr: false },
-);
+const Editor = dynamic(() => loadEditor().then((module) => module.Editor), { ssr: false });
 
 type Joined = Awaited<ReturnType<typeof connectRoom>>;
 
@@ -128,11 +67,7 @@ function useRoom(id: string | null | undefined, initialDoc: StoredDocument, onSa
     if (id === null || id === undefined) return;
     let left = false;
     let leave = () => {};
-    Promise.all([
-      import('@liveblocks/client'),
-      import('../../../collab/liveblocks'),
-      loadComponents(),
-    ])
+    Promise.all([import('@liveblocks/client'), import('../../../collab/liveblocks'), loadEditor()])
       .then(([{ createClient }, { connectRoom }, { components }]) => {
         if (left) return undefined;
         const baseUrl = process.env.NEXT_PUBLIC_LIVEBLOCKS_BASE_URL;
@@ -184,7 +119,7 @@ export function Playground({
   const onSave = useCallback<OnSave>(async (doc, version) => {
     if (version !== String(latest.current)) return { ok: false, reason: 'stale' };
     latest.current += 1;
-    const { markdownOf } = await loadComponents();
+    const { markdownOf } = await loadEditor();
     if (saved.current !== null) {
       saved.current.textContent = markdownOf(doc);
       saved.current.dataset.blocks = String(doc.blocks.length);
@@ -194,14 +129,14 @@ export function Playground({
   const exportMarkdown = useCallback(() => {
     const shown = editor.current;
     if (shown === null) return;
-    loadComponents()
+    loadEditor()
       .then(({ markdownOf }) => download(markdownOf(toStored(shown.doc()))))
       .catch((error: unknown) => console.error(error));
   }, []);
   const importMarkdown = useCallback((event: ChangeEvent<HTMLInputElement>) => {
     const [file] = event.currentTarget.files ?? [];
     if (file === undefined) return;
-    Promise.all([file.text(), loadComponents()])
+    Promise.all([file.text(), loadEditor()])
       .then(([markdown, { storedOf }]) => {
         latest.current = 1;
         setOpened(({ key }) => ({ doc: storedOf(markdown), key: key + 1 }));

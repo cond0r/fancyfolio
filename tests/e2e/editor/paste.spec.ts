@@ -3,7 +3,7 @@ import { expect, type Page, test } from '@playwright/test';
 const fields = (page: Page) => page.locator('[data-ff-editor] [data-field]');
 
 test('pasted markdown splits the paragraph into blocks and ignores text/html', async ({ page }) => {
-  await page.goto('/playground');
+  await page.goto('/');
   await expect(fields(page)).toHaveCount(9);
   await page.waitForLoadState('networkidle');
   await fields(page).nth(1).click();
@@ -35,7 +35,7 @@ test('pasted markdown splits the paragraph into blocks and ignores text/html', a
 });
 
 test('an imported .md file replaces the document', async ({ page }) => {
-  await page.goto('/playground');
+  await page.goto('/');
   await expect(fields(page)).toHaveCount(9);
   await page.waitForLoadState('networkidle');
   await page.getByLabel('Import .md').setInputFiles({

@@ -15,7 +15,7 @@ const blockAt = (page: Page, index: number) =>
   fields(page).nth(index).locator('xpath=ancestor::*[@data-block-id][1]');
 
 async function open(page: Page) {
-  await page.goto('/playground');
+  await page.goto('/');
   await expect(fields(page)).toHaveCount(9);
   await page.waitForLoadState('networkidle');
 }

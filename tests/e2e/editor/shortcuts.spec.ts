@@ -6,7 +6,7 @@ const end = '[store hours](https://example.com).\n\n';
 test('typed markdown turns paragraphs into items, a quote, code and a divider', async ({
   page,
 }) => {
-  await page.goto('/playground');
+  await page.goto('/');
   await expect(fields(page)).toHaveCount(9);
   await page.waitForLoadState('networkidle');
   await fields(page).nth(8).click();

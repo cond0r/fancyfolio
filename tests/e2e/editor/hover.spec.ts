@@ -45,7 +45,7 @@ async function pauses(page: Page) {
 }
 
 async function open(page: Page) {
-  await page.goto('/playground');
+  await page.goto('/');
   await expect(fields(page)).toHaveCount(9);
   await page.waitForLoadState('networkidle');
 }

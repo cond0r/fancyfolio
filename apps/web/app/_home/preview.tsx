@@ -2,7 +2,7 @@ import { isLinkUrl } from '@fancyfolio/contracts';
 import '@fancyfolio/editor/content.css';
 import { renderDocument } from '@fancyfolio/editor/render';
 import type { StoredDocument } from '@fancyfolio/editor/types';
-import { views } from '../../../components/blocks/views';
+import { views } from '../../components/blocks/views';
 import { components } from './components';
 
 export function DocumentPreview({ doc }: { readonly doc: StoredDocument }) {

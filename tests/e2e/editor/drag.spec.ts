@@ -13,7 +13,7 @@ const blockOf = (inner: Locator) => inner.locator('xpath=ancestor::*[@data-block
 const field = (page: Page, index: number) => blockOf(fields(page).nth(index));
 
 async function open(page: Page) {
-  await page.goto('/playground');
+  await page.goto('/');
   await expect(fields(page)).toHaveCount(9);
   await page.waitForLoadState('networkidle');
 }

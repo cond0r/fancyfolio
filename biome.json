@@ -76,7 +76,7 @@
                   "@fancyfolio/api": "apps/api is a server: reach it over HTTP.",
                   "@vercel/blob": "Only apps/api talks to Vercel Blob.",
                   "better-auth": "Only apps/api runs the Better Auth server; use better-auth/client or better-auth/react.",
-                  "@fancyfolio/editor": "The editor loads only on the case-study edit route and the playground."
+                  "@fancyfolio/editor": "The editor loads only on the case-study edit route and the homepage."
                 },
                 "patterns": [
                   {
@@ -116,7 +116,7 @@
                   },
                   {
                     "group": ["@fancyfolio/editor/**"],
-                    "message": "The editor loads only on the case-study edit route and the playground."
+                    "message": "The editor loads only on the case-study edit route and the homepage."
                   }
                 ]
               }
@@ -142,7 +142,7 @@
                   "@fancyfolio/api": "apps/api is a server: reach it over HTTP.",
                   "@vercel/blob": "Only apps/api talks to Vercel Blob.",
                   "better-auth": "Only apps/api runs the Better Auth server; use better-auth/client or better-auth/react.",
-                  "@fancyfolio/editor": "The editor loads only on the case-study edit route and the playground."
+                  "@fancyfolio/editor": "The editor loads only on the case-study edit route and the homepage."
                 },
                 "patterns": [
                   {
@@ -182,7 +182,7 @@
                   },
                   {
                     "group": ["@fancyfolio/editor/**", "!@fancyfolio/editor/dialect"],
-                    "message": "The editor loads only on the case-study edit route and the playground."
+                    "message": "The editor loads only on the case-study edit route and the homepage."
                   }
                 ]
               }
@@ -194,7 +194,7 @@
     {
       "includes": [
         "apps/web/app/(app)/dashboard/case-studies/\\[id\\]/**",
-        "apps/web/app/(app)/playground/**",
+        "apps/web/app/_home/**",
         "apps/web/collab/**",
         "apps/web/test/**"
       ],

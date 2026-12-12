@@ -16,7 +16,7 @@ const body = [
 const fields = (page: Page) => page.locator('[data-ff-editor] [data-field]');
 
 async function open(page: Page) {
-  await page.goto('/playground');
+  await page.goto('/');
   await expect(fields(page)).toHaveCount(body.length);
   await page.waitForLoadState('networkidle');
 }

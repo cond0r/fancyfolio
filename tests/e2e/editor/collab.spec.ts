@@ -52,7 +52,7 @@ const test = base.extend<{ peers: Peers }>({
       page.on('console', (message) => {
         if (message.text().startsWith('CSP ')) violations.push(message.text());
       });
-      await page.goto(`/playground?room=${room}`);
+      await page.goto(`/?room=${room}`);
       await expect(fields(page)).toHaveText(body);
     }
     const holdB = () => {

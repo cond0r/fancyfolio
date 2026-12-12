@@ -22,7 +22,7 @@ async function settingsOf(page: Page, index: number) {
 test('a heading level set in the panel renders, undoes, and Escape returns to the handle', async ({
   page,
 }) => {
-  await open(page, '/playground');
+  await open(page, '/');
   await settingsOf(page, 0);
   await level(page).selectOption({ label: 'Heading 3' });
   await expect(page.locator('[data-ff-editor] h3')).toHaveText(title);
@@ -40,7 +40,7 @@ test('a level set in another browser updates the open panel', async ({ browser, 
   const contexts = [await browser.newContext({ baseURL }), await browser.newContext({ baseURL })];
   const [a, b] = await Promise.all(contexts.map((context) => context.newPage()));
   if (a === undefined || b === undefined) throw new Error('the peers have no pages');
-  for (const page of [a, b]) await open(page, `/playground?room=${room}`);
+  for (const page of [a, b]) await open(page, `/?room=${room}`);
   await settingsOf(a, 0);
   await settingsOf(b, 0);
   await level(b).selectOption({ label: 'Heading 2' });

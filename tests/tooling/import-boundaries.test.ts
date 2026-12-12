@@ -28,10 +28,7 @@ function lintAt(path: string, source: string) {
 }
 
 const web = 'apps/web';
-const editorRoutes = [
-  'apps/web/app/(app)/dashboard/case-studies/[id]',
-  'apps/web/app/(app)/playground',
-];
+const editorRoutes = ['apps/web/app/(app)/dashboard/case-studies/[id]', 'apps/web/app/_home'];
 const contracts = 'packages/contracts';
 const markdownFile = 'apps/web/lib/markdown.tsx';
 
@@ -62,10 +59,10 @@ const serverOnly = [
 ] as const;
 
 const editor = [
-  ['@fancyfolio/editor', 'The editor loads only on the case-study edit route and the playground.'],
+  ['@fancyfolio/editor', 'The editor loads only on the case-study edit route and the homepage.'],
   [
     '@fancyfolio/editor/dialect',
-    'The editor loads only on the case-study edit route and the playground.',
+    'The editor loads only on the case-study edit route and the homepage.',
   ],
 ] as const;
 
@@ -144,7 +141,7 @@ describe('server-only and editor import bans', { timeout: 30_000 }, () => {
     });
   });
 
-  describe('the editor exception is exactly the edit route and the playground', () => {
+  describe('the editor exception is exactly the edit route and the homepage', () => {
     it.each([
       'apps/web/app/(app)/dashboard/case-studies/new',
       'apps/web/app/(app)/dashboard',

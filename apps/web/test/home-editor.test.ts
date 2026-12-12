@@ -11,12 +11,12 @@ import {
   markdownOf as exported,
   imports,
   storedOf,
-} from '../app/(app)/playground/components.ts';
-import { body } from '../app/(app)/playground/fixture.ts';
+} from '../app/_home/components.ts';
+import { body } from '../app/_home/fixture.ts';
 import { Metric } from '../components/blocks/metric.tsx';
 import { views } from '../components/blocks/views.ts';
 
-describe('the playground editor', () => {
+describe('the home editor', () => {
   const initialDoc = storedOf(body);
   const host = createElement('button', { type: 'button', 'data-host': '' }, 'Comment');
 
@@ -68,7 +68,7 @@ describe('the playground editor', () => {
   });
 });
 
-describe('the playground fixture', () => {
+describe('the home fixture', () => {
   const quoted = '" onmouseover="alert(1)';
   const scripted = 'javascript:alert(1)';
 

@@ -9,12 +9,13 @@
   "scripts": {
     "check": "biome check .",
     "check:fix": "biome check --write .",
-    "typecheck": "tsc -p tests/tooling && tsc -p tests/e2e && pnpm -r --if-present run typecheck",
+    "typecheck": "tsc -p tests/tooling && tsc -p tests/e2e && tsc -p demo && pnpm -r --if-present run typecheck",
     "test": "vitest run",
     "test:unit": "vitest run --project '!db'",
     "test:db": "vitest run --project db",
     "build": "pnpm -r --if-present run build",
     "e2e": "playwright test",
+    "demo:gif": "playwright test -c demo/playwright.config.ts && node demo/make-gif.ts",
     "db:migrate": "node packages/db/scripts/migrate.ts",
     "db:roles": "node packages/db/scripts/db-roles.ts",
     "db:seed:owner": "node apps/api/scripts/seed-owner.ts"

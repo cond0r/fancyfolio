@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
 
@@ -48,3 +48,12 @@ for (const [dir, page] of [[['sites', '[site]'], '/sites/[site]/page']] as const
     for (const module of modules) expect(module).toMatch(/\/node_modules\/next\/dist\//);
   });
 }
+
+test('a build without NEXT_PUBLIC_REACT_SCAN ships no React Scan', () => {
+  const chunks = readdirSync(join(nextDir, 'static'), { recursive: true, encoding: 'utf8' });
+  const scanned = chunks.filter(
+    (chunk) =>
+      chunk.endsWith('.js') && readBuildFile('static', chunk).includes('react-scan-toolbar'),
+  );
+  expect(scanned).toEqual([]);
+});

@@ -2,14 +2,16 @@
 
 Fancyfolio is an open source, multi-tenant platform where developers publish a career portfolio: a profile, an experience timeline, projects and case studies written in Markdown. Every portfolio is meant to get its own subdomain and, optionally, a custom domain.
 
+![Typing re-renders only the edited block, as the React Scan outlines show; the slash menu, a block drag, Markdown import and export, then two browsers editing one shared document.](.github/assets/editor.gif)
+
 ## Status
 
 Works today:
 
 - The Postgres schema for tenants, profiles, experience, projects, case studies and custom domains, with Drizzle migrations and forced row-level security on every tenant table.
 - A read-only HTTP API: `GET /api/health`, `GET /api/v1/sites/:key` and `GET /api/v1/sites/:key/case-studies/:slug`, which serve one portfolio, looked up by its subdomain or a verified custom domain.
-- The editor core, with no user interface yet: the Markdown dialect, a block model with invertible ops, lossless load and save, and a Jotai store with undo.
-- The web app's landing page.
+- The editor core: the Markdown dialect, a block model with invertible ops, lossless load and save, and a Jotai store with undo.
+- The editor on the web app's landing page: the document stays in the browser until Share opens it in a room that every browser with the link edits live.
 
 Next: sign-up and sign-in, the dashboard with its Markdown editor, public portfolio pages on subdomains, attaching custom domains and image uploads.
 
@@ -100,6 +102,8 @@ pnpm e2e
 ```
 
 On a fresh Linux machine, add `--with-deps` to the install command to get the browser's system libraries.
+
+Building with `NEXT_PUBLIC_REACT_SCAN=1` turns on [React Scan](https://github.com/aidenybai/react-scan) in the web app, which outlines every component as it re-renders; without the variable the package is left out of the build. `pnpm demo:gif` records the GIF above with it turned on (it needs `ffmpeg` on the `PATH`).
 
 ## License
 

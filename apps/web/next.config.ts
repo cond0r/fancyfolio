@@ -13,6 +13,8 @@ function connectSource() {
   return [`connect-src 'self' ${origin} ${origin.replace(/^http/, 'ws')}`];
 }
 
+const reactScan = () => process.env.NEXT_PUBLIC_REACT_SCAN === '1';
+
 function contentSecurityPolicy() {
   const devEval = process.env.NODE_ENV === 'development' ? " 'unsafe-eval'" : '';
   return [
@@ -23,6 +25,7 @@ function contentSecurityPolicy() {
     "base-uri 'none'",
     "frame-ancestors 'none'",
     ...connectSource(),
+    ...(reactScan() ? ["worker-src 'self' blob:"] : []),
   ].join('; ');
 }
 
@@ -32,6 +35,9 @@ const nextConfig: NextConfig = {
   typedRoutes: true,
   reactCompiler: true,
   cacheLife: { site: { stale: 300, revalidate: 60, expire: 300 } },
+  turbopack: {
+    resolveAlias: reactScan() ? { '#react-scan': 'react-scan' } : {},
+  },
   async headers() {
     return [
       {

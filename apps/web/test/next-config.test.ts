@@ -48,6 +48,12 @@ describe('next.config.ts', () => {
     expect(headers[0].value).toContain(`; ${connect}`);
   });
 
+  it('lets React Scan draw from a blob worker only when NEXT_PUBLIC_REACT_SCAN is 1', async () => {
+    vi.stubEnv('NEXT_PUBLIC_REACT_SCAN', '1');
+    const [{ headers }] = (await config.headers?.()) ?? [];
+    expect(headers[0].value).toContain("; worker-src 'self' blob:");
+  });
+
   it('refuses a Liveblocks server URL that is not http(s)', async () => {
     vi.stubEnv('NEXT_PUBLIC_LIVEBLOCKS_BASE_URL', 'javascript:alert(1); script-src *');
     await expect(config.headers?.()).rejects.toThrow('Invalid environment');

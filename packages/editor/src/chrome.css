@@ -1,4 +1,4 @@
-@import "./palette.css";
+@import "./content.css";
 
 :where([data-ff-editor]) {
   --ff-surface: #fff;
@@ -374,51 +374,12 @@
   outline-offset: 1px;
 }
 
-:where([data-ff-editor] [data-field] code) {
-  border-radius: 4px;
-  padding: 0.1em 0.3em;
-  background: var(--ff-hover);
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 0.9em;
-}
-
-:where([data-ff-editor] [data-field] mark) {
-  background: var(--ff-mark);
-  color: inherit;
-}
-
-:where([data-ff-editor] [data-ff-color="red"]) {
-  color: var(--ff-color-red);
-}
-
-:where([data-ff-editor] [data-ff-color="orange"]) {
-  color: var(--ff-color-orange);
-}
-
-:where([data-ff-editor] [data-ff-color="green"]) {
-  color: var(--ff-color-green);
-}
-
-:where([data-ff-editor] [data-ff-color="blue"]) {
-  color: var(--ff-color-blue);
-}
-
-:where([data-ff-editor] [data-ff-color="purple"]) {
-  color: var(--ff-color-purple);
-}
-
 :where([data-ff-swatch]) {
   flex: none;
   width: 14px;
   height: 14px;
   border-radius: 3px;
   background: currentColor;
-}
-
-:where([data-ff-editor] [data-field] [data-ff-link]) {
-  color: var(--ff-accent);
-  text-decoration: underline;
-  text-underline-offset: 2px;
 }
 
 :where([data-ff-toolbar]) {

@@ -1,0 +1,40 @@
+@import "./palette.css";
+
+:where([data-ff-editor] [data-field] code, [data-ff-content] code) {
+  border-radius: 4px;
+  padding: 0.1em 0.3em;
+  background: var(--ff-code);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.9em;
+}
+
+:where([data-ff-editor] [data-field] mark, [data-ff-content] mark) {
+  background: var(--ff-mark);
+  color: inherit;
+}
+
+:where([data-ff-editor], [data-ff-content]) :where([data-ff-color="red"]) {
+  color: var(--ff-color-red);
+}
+
+:where([data-ff-editor], [data-ff-content]) :where([data-ff-color="orange"]) {
+  color: var(--ff-color-orange);
+}
+
+:where([data-ff-editor], [data-ff-content]) :where([data-ff-color="green"]) {
+  color: var(--ff-color-green);
+}
+
+:where([data-ff-editor], [data-ff-content]) :where([data-ff-color="blue"]) {
+  color: var(--ff-color-blue);
+}
+
+:where([data-ff-editor], [data-ff-content]) :where([data-ff-color="purple"]) {
+  color: var(--ff-color-purple);
+}
+
+:where([data-ff-editor] [data-field] [data-ff-link], [data-ff-content] [data-ff-link]) {
+  color: var(--ff-link);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}

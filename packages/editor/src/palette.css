@@ -1,5 +1,7 @@
 :root {
   --ff-mark: #fef9c3;
+  --ff-code: rgb(0 0 0 / 0.05);
+  --ff-link: #0284c7;
   --ff-color-red: #b91c1c;
   --ff-color-orange: #c2410c;
   --ff-color-green: #15803d;

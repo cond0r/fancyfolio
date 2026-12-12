@@ -361,6 +361,7 @@ for (const width of [1280, 390]) {
       await open(page);
       await page.locator('[data-ff-editor]').evaluate((root) => {
         root.style.paddingBlock = '60px';
+        root.scrollIntoView({ block: 'end' });
       });
       const texts = await fields(page).allTextContents();
       const callout = blockOf(callouts(page).first());

@@ -13,7 +13,7 @@ const marked =
   'Next come **faster** ==search==, *saved* :color[carts]{tone="blue"}, ~~gift wrap~~, a `size` filter and [store hours](https://example.com).';
 
 async function open(page: Page) {
-  await page.goto('/playground');
+  await page.goto('/');
   await expect(fields(page)).toHaveCount(9);
   await page.waitForLoadState('networkidle');
 }

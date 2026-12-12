@@ -25,6 +25,7 @@ test('each browser keeps its own landing page document and shares it by link', a
   await a.keyboard.press('Home');
   await a.keyboard.type('A: ');
   await a.getByRole('button', { name: 'Copy share link' }).click();
+  await expect(a.getByRole('button', { name: 'Link copied' })).toBeVisible();
   const link = await a.evaluate(() => navigator.clipboard.readText());
   expect(new URL(link).searchParams.get('room')).toMatch(/^[0-9a-f-]{36}$/);
 

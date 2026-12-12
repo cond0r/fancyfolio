@@ -14,7 +14,12 @@ export function DocumentBar({
   readonly onExport: () => void;
   readonly canImport: boolean;
   readonly onImport: (event: ChangeEvent<HTMLInputElement>) => void;
-  readonly share?: { readonly copied: boolean; readonly onShare: () => void };
+  readonly share?: {
+    readonly copied: boolean;
+    readonly failed: boolean;
+    readonly joining: boolean;
+    readonly onShare: () => void;
+  };
 }) {
   return (
     <div
@@ -38,9 +43,21 @@ export function DocumentBar({
         Export .md
       </button>
       {share !== undefined && (
-        <button type="button" onClick={share.onShare} className={`${control} ml-auto`}>
-          {share.copied ? 'Link copied' : 'Copy share link'}
-        </button>
+        <>
+          {share.failed && (
+            <p role="alert" className="ml-auto text-sm text-red-700">
+              This document could not be shared.
+            </p>
+          )}
+          <button
+            type="button"
+            onClick={share.onShare}
+            disabled={share.joining}
+            className={`${control} ${share.failed ? '' : 'ml-auto'}`}
+          >
+            {share.copied ? 'Link copied' : 'Copy share link'}
+          </button>
+        </>
       )}
     </div>
   );

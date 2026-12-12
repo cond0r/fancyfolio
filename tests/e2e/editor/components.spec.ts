@@ -7,7 +7,7 @@ const callout = (page: Page) => page.locator('[data-ff-editor] aside [data-field
 const note = 'The shop and its numbers are invented.';
 
 async function open(page: Page) {
-  await page.goto('/playground');
+  await page.goto('/');
   await expect(callout(page)).toHaveText([note]);
   await page.waitForLoadState('networkidle');
 }

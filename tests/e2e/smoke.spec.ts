@@ -2,7 +2,7 @@ import { expect, type Page, test } from '@playwright/test';
 
 const firstField = (page: Page) => page.locator('[data-ff-editor] [data-field]').first();
 
-test('the landing page is the editor playground', async ({ page }) => {
+test('the landing page is the editor', async ({ page }) => {
   await page.goto('/');
   await expect(page).toHaveTitle('Fancyfolio');
   await expect(firstField(page)).toHaveText('Field notes from Larkspur Outfitters');

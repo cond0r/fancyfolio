@@ -11,7 +11,7 @@ for (const width of [1280, 390]) {
     test('"+" inserts an image that uploads, takes a caption and alt text and saves', async ({
       page,
     }) => {
-      await page.goto('/playground');
+      await page.goto('/');
       await expect(fields(page)).toHaveCount(9);
       await page.waitForLoadState('networkidle');
       await fields(page).nth(8).locator('xpath=ancestor::*[@data-block-id][1]').hover();

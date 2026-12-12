@@ -1,7 +1,7 @@
 'use client';
 
 import { createReactEditor } from '@fancyfolio/editor/react';
-import { views } from '../../../components/blocks/views';
+import { views } from '../../components/blocks/views';
 import { components, imports } from './components';
 
 export { components, markdownOf, storedOf } from './components';

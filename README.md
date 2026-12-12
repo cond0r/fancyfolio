@@ -2,14 +2,18 @@
 
 Fancyfolio is an open source, multi-tenant platform where developers publish a career portfolio: a profile, an experience timeline, projects and case studies written in Markdown. Every portfolio is meant to get its own subdomain and, optionally, a custom domain.
 
+![Typing re-renders only the edited block, as the React Scan outlines show; the slash menu, a block drag, Markdown import and export, then two browsers editing one shared document.](.github/assets/editor.gif)
+
+The coloured outlines come from [React Scan](https://github.com/aidenybai/react-scan): each one marks a component React just re-rendered. While you type, only the block under the cursor lights up. Editors that keep the whole document in one React state re-render every block on every keystroke, so they slow down as the document grows. Here each block is a memoized component that subscribes to its own Jotai atom. A keystroke replaces that one atom, and the list of block ids and every other block stay as they are.
+
 ## Status
 
 Works today:
 
 - The Postgres schema for tenants, profiles, experience, projects, case studies and custom domains, with Drizzle migrations and forced row-level security on every tenant table.
 - A read-only HTTP API: `GET /api/health`, `GET /api/v1/sites/:key` and `GET /api/v1/sites/:key/case-studies/:slug`, which serve one portfolio, looked up by its subdomain or a verified custom domain.
-- The editor core, with no user interface yet: the Markdown dialect, a block model with invertible ops, lossless load and save, and a Jotai store with undo.
-- The web app's landing page.
+- The editor core: the Markdown dialect, a block model with invertible ops, lossless load and save, and a Jotai store with undo.
+- The editor on the web app's landing page: the document stays in the browser until Share opens it in a room that every browser with the link edits live.
 
 Next: sign-up and sign-in, the dashboard with its Markdown editor, public portfolio pages on subdomains, attaching custom domains and image uploads.
 

@@ -2,8 +2,9 @@ import { memo, useCallback, useId, useMemo } from 'react';
 import type { BlockId, Editor } from '../core/types.ts';
 import { placeMenu } from '../dom/chrome.ts';
 import { fieldElement, place } from '../dom/selection.ts';
-import { entry } from './chrome.tsx';
-import { Icon, iconOf } from './icons.tsx';
+import { entry } from './entries.ts';
+import { iconOf } from './icon-paths.ts';
+import { Icon } from './icons.tsx';
 import type { ChromeProps, Entry, Open } from './types.ts';
 
 const typed = /^\/(\S*)$/;

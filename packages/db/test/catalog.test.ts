@@ -395,6 +395,7 @@ describe('tables and privileges', () => {
       definer: true,
     });
     expect(functions).toEqual([
+      fn('case_study_versions', 'v', []),
       fn('clear_source_hash', 'v', []),
       fn('domain_live', 's', ['ff_app', 'ff_resolver']),
       resolver('domains_to_recheck', 's'),
@@ -462,7 +463,7 @@ describe('tables and privileges', () => {
     );
   });
 
-  it('keeps updated_at and the domain claim in BEFORE INSERT OR UPDATE and source_hash in BEFORE UPDATE row triggers', async () => {
+  it('keeps updated_at, the case-study versions and the domain claim in BEFORE INSERT OR UPDATE and source_hash in BEFORE UPDATE row triggers', async () => {
     const triggers = await rows(db)(sql`
       select c.relname as table, t.tgname as name, t.tgfoid::regproc::text as function, t.tgtype
       from pg_trigger t join pg_class c on c.oid = t.tgrelid
@@ -485,6 +486,12 @@ describe('tables and privileges', () => {
         tgtype: beforeUpdateRow,
       },
       touch('case_studies'),
+      {
+        table: 'case_studies',
+        name: 'case_studies_versions',
+        function: 'app.case_study_versions',
+        tgtype: beforeInsertOrUpdateRow,
+      },
       {
         table: 'domains',
         name: 'domains_guard_claim',

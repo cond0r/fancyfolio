@@ -94,7 +94,7 @@ async function useTarget(project: TestProject): Promise<undefined> {
   }
 }
 
-async function migrateTestDatabase(ownerUrl: string): Promise<void> {
+export async function migrateDatabase(ownerUrl: string): Promise<void> {
   const owner = connect(ownerUrl);
   const db = drizzle(owner);
   try {
@@ -115,7 +115,16 @@ async function migrateTestDatabase(ownerUrl: string): Promise<void> {
       $$
     `);
     await migrate(db, { migrationsFolder: migrations });
-    await setRolePasswords(db, process.env);
+  } finally {
+    await owner.end();
+  }
+}
+
+async function migrateTestDatabase(ownerUrl: string): Promise<void> {
+  await migrateDatabase(ownerUrl);
+  const owner = connect(ownerUrl);
+  try {
+    await setRolePasswords(drizzle(owner), process.env);
   } finally {
     await owner.end();
   }

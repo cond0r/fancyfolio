@@ -1,6 +1,8 @@
 import { defineConfig, devices } from '@playwright/test';
+import { databaseUrls, e2eDatabase } from './tests/e2e/database.ts';
 
 const liveblocks = 'http://127.0.0.1:1153';
+const database = databaseUrls(e2eDatabase);
 
 export default defineConfig({
   testDir: 'tests/e2e',
@@ -32,11 +34,10 @@ export default defineConfig({
       reuseExistingServer: false,
     },
     {
-      command:
-        'pnpm --filter ./apps/web build && npx -y vercel@64.5.0 dev --local --yes --listen 127.0.0.1:3200',
+      command: `node tests/e2e/setup-db.ts ${e2eDatabase} && pnpm --filter ./apps/web build && npx -y vercel@64.5.0 dev --local --yes --listen 127.0.0.1:3200`,
       env: {
-        DATABASE_URL: 'postgres://ff_app:unused-password-Z7@127.0.0.1:1/fancyfolio',
-        AUTH_DATABASE_URL: 'postgres://ff_auth:unused-password-Z7@127.0.0.1:1/fancyfolio',
+        DATABASE_URL: database.app,
+        AUTH_DATABASE_URL: database.auth,
         BETTER_AUTH_SECRET: 'unused-auth-secret-Z7-0123456789abcdef',
         BETTER_AUTH_URL: 'http://localhost:3200',
         CLIENT_IP_HEADER: 'x-forwarded-for',

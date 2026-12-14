@@ -41,6 +41,13 @@ describe('GET /api/openapi.json', () => {
       'Project',
       'NewProject',
       'UpdateProject',
+      'OwnerCaseStudyCard',
+      'OwnerCaseStudy',
+      'NewCaseStudy',
+      'UpdateCaseStudy',
+      'SavedCaseStudyBody',
+      'SaveCaseStudyBody',
+      'DeleteCaseStudy',
       'CreateTenant',
     ]);
     const bundle = document.paths['/api/v1/sites/{key}'].get.responses;

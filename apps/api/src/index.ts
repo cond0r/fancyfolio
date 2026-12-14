@@ -6,6 +6,7 @@ import { auth } from './auth.ts';
 import { env } from './env.ts';
 import { invalidate } from './middleware/invalidate.ts';
 import { ipGuard } from './middleware/ip-guard.ts';
+import { caseStudiesRoute } from './routes/case-studies.ts';
 import { experiencesRoute } from './routes/experiences.ts';
 import { health } from './routes/health.ts';
 import { me } from './routes/me.ts';
@@ -53,6 +54,7 @@ const app = new Hono<Env>({ getPath: encodedPath })
   .route('/v1/me/profile', profileRoute)
   .route('/v1/me/experiences', experiencesRoute)
   .route('/v1/me/projects', projectsRoute)
+  .route('/v1/me/case-studies', caseStudiesRoute)
   .route('/v1/tenants', tenantsRoute);
 
 app.get(

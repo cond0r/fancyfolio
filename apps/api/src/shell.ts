@@ -52,13 +52,18 @@ export function refuse<E extends Env>(
   return c.json({ error: message, requestId: c.get('requestId') } satisfies ErrorBody, status);
 }
 
-export function errorCode(error: unknown): string | undefined {
+export function errorField(error: unknown, field: 'code' | 'constraint'): string | undefined {
   let current = error;
   for (let depth = 0; depth < 5 && typeof current === 'object' && current !== null; depth++) {
-    if ('code' in current && typeof current.code === 'string') return current.code;
+    const value: unknown = Reflect.get(current, field);
+    if (typeof value === 'string') return value;
     current = 'cause' in current ? current.cause : undefined;
   }
   return undefined;
+}
+
+export function errorCode(error: unknown): string | undefined {
+  return errorField(error, 'code');
 }
 
 function environmentMessage(error: Error): string | undefined {

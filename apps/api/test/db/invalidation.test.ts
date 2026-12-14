@@ -25,6 +25,7 @@ const cookies: Record<string, string> = {};
 const realFetch = globalThis.fetch;
 const job = { company: 'Northwind', role: 'Lead', location: '', startsOn: '2022-03-01' };
 const projects = '/api/v1/me/projects';
+const cases = '/api/v1/me/case-studies';
 const ledger = { name: 'Ledger', description: 'One ledger.', url: null, repoUrl: null, tags: [] };
 let calls: { url: string; tags: string[]; signed: boolean }[] = [];
 let answer = async () => new Response(null, { status: 204 });
@@ -101,7 +102,7 @@ describe('the invalidation of every mutating /api/v1 route', () => {
     expectOneCall(onboarded, 201, [tenant, 'site:oona-inv']);
     const covered = new Set(['POST /api/v1/tenants']);
     const write = async (method: string, path: string, body: unknown, status = 200) => {
-      covered.add(`${method} ${path.replace(/\/[0-9a-f-]{36}$/, '/:id')}`);
+      covered.add(`${method} ${path.replace(/\/[0-9a-f-]{36}(?=\/|$)/, '/:id')}`);
       const res = await as('oona', method, path, body);
       const saved = await res.json();
       expectOneCall(res, status, [tenant]);
@@ -118,6 +119,12 @@ describe('the invalidation of every mutating /api/v1 route', () => {
       const saved = await write('PUT', item, { ...body, updatedAt: created.updatedAt });
       await write('DELETE', item, { updatedAt: saved.updatedAt });
     }
+    const study = { slug: 'inv', title: 'Inv', summary: '', experienceId: null, published: true };
+    const { id, metaVersion, bodyVersion } = await write('POST', cases, study, 201);
+    const blank = { format: 1, blocks: [] };
+    await write('PUT', `${cases}/${id}/body`, { body: blank, bodyVersion });
+    const saved = await write('PUT', `${cases}/${id}`, { ...study, metaVersion });
+    await write('DELETE', `${cases}/${id}`, { metaVersion: saved.metaVersion });
     const exempt = ['POST /api/v1/rooms/auth', 'POST /api/v1/rooms/seed'];
     const mutating = api.routes
       .filter((route) => ['POST', 'PUT', 'PATCH', 'DELETE'].includes(route.method))

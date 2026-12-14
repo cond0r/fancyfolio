@@ -1,12 +1,13 @@
 import { atom, createStore, type PrimitiveAtom } from 'jotai/vanilla';
 import { selectAtom } from 'jotai/vanilla/utils';
 import { lowered, neighbours, presenceAfter, remapped } from './collab.ts';
-import { caret, caretAtEndOf, caretIn, cleared, run } from './commands.ts';
-import { fromStored, maxText, remainderOf, toStored } from './document.ts';
+import { caretIn, run } from './commands.ts';
+import { fromStored, remainderOf, toStored } from './document.ts';
 import { emptyHistory, record, redo, undo } from './history.ts';
 import { planAll } from './ops.ts';
+import { imported, pasted } from './paste.ts';
 import { registryOf } from './registry.ts';
-import { parentsOf, placeOf, relinked } from './tree.ts';
+import { parentsOf, relinked } from './tree.ts';
 import type {
   Block,
   BlockId,
@@ -18,7 +19,6 @@ import type {
   EditorOptions,
   Mark,
   Op,
-  Parent,
   Planned,
   Presence,
   RemoteOp,
@@ -33,24 +33,6 @@ import type {
 const empty: Doc = { ids: [], blocks: new Map(), sources: new Map() };
 
 const unused = () => 'unused';
-
-function inserted(blocks: readonly Block[], parent: Parent, index: number): Op[] {
-  const slotted = new Map<BlockId, { readonly parent: Parent; readonly index: number }>();
-  for (const block of blocks) {
-    for (const [slot, children] of Object.entries(block.slots ?? {})) {
-      children.forEach((id, at) => {
-        slotted.set(id, { parent: { blockId: block.id, slot }, index: at });
-      });
-    }
-  }
-  let next = index;
-  return blocks.map((block) => {
-    const place = slotted.get(block.id) ?? { parent, index: next++ };
-    const slots =
-      block.slots && Object.fromEntries(Object.keys(block.slots).map((slot) => [slot, []]));
-    return { kind: 'insertBlock', block: { ...block, ...(slots && { slots }) }, ...place };
-  });
-}
 
 export function createEditor(stored: StoredDocument | undefined, options: EditorOptions): Editor {
   const registry = registryOf(options.components ?? [], options.safeHref);
@@ -225,62 +207,6 @@ export function createEditor(stored: StoredDocument | undefined, options: Editor
     return run(handlers, name, context, args);
   }
 
-  function pasted(text: string, newId: () => BlockId): Result {
-    const at = store.get(selection);
-    if (
-      at.kind !== 'text' ||
-      at.field !== 'text' ||
-      !text.includes('\n') ||
-      text.length > maxText
-    ) {
-      return undefined;
-    }
-    const place = placeOf(view, at.blockId);
-    const paragraph = view.blocks.get(at.blockId);
-    if (place === undefined || paragraph?.type !== 'paragraph') return undefined;
-    const { parent, index } = place;
-    const length = (paragraph.fields.text ?? '').length;
-    for (const { blocks } of imports) {
-      const read = blocks(text, newId);
-      const last = read?.at(-1);
-      if (read === undefined || last === undefined) continue;
-      if (at.from === 0 && at.to === length) {
-        const removed: Op = { kind: 'removeBlock', blockId: at.blockId };
-        return {
-          ops: [...inserted(read, parent, index + 1), removed],
-          selection: caretAtEndOf(last),
-        };
-      }
-      if (at.from === 0) {
-        return {
-          ops: [...cleared(at), ...inserted(read, parent, index)],
-          selection: caret(at.blockId, 'text', 0),
-        };
-      }
-      if (at.to === length) {
-        return {
-          ops: [...cleared(at), ...inserted(read, parent, index + 1)],
-          selection: caretAtEndOf(last),
-        };
-      }
-      const tail = newId();
-      const split: Op = {
-        kind: 'splitBlock',
-        blockId: at.blockId,
-        field: 'text',
-        offset: at.from,
-        newId: tail,
-        type: 'paragraph',
-        props: {},
-      };
-      return {
-        ops: [...cleared(at), split, ...inserted(read, parent, index + 1)],
-        selection: caret(tail, 'text', 0),
-      };
-    }
-    return undefined;
-  }
-
   function accepted(ops: readonly Op[], newId: () => BlockId): Planned[] | undefined {
     try {
       return planAll(view, ops, registry, newId);
@@ -380,13 +306,16 @@ export function createEditor(stored: StoredDocument | undefined, options: Editor
     view,
     dispatch,
     command,
-    paste(text) {
+    paste(text, from = 'clipboard') {
       if (!connected) return false;
-      const result = pasted(text, options.newId);
-      const planned = result && accepted(result.ops, options.newId);
-      if (result === undefined || planned === undefined) return command('insertText', { text });
-      applied(result, planned);
-      return true;
+      const read = from === 'file' ? imported : pasted;
+      for (const result of read(view, store.get(selection), text, imports, options.newId)) {
+        const planned = result && accepted(result.ops, options.newId);
+        if (result === undefined || planned === undefined) continue;
+        applied(result, planned);
+        return true;
+      }
+      return from === 'clipboard' && command('insertText', { text });
     },
     can(name, args) {
       if (!connected) return false;

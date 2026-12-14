@@ -379,7 +379,7 @@ export type Editor = {
   readonly view: DocView;
   dispatch(...ops: Op[]): void;
   command<C extends keyof Commands>(name: C, args: Commands[C]): boolean;
-  paste(text: string): boolean;
+  paste(text: string, from?: 'clipboard' | 'file'): boolean;
   can<C extends Exclude<keyof Commands, 'undo' | 'redo'>>(name: C, args: Commands[C]): boolean;
   undo(): boolean;
   redo(): boolean;

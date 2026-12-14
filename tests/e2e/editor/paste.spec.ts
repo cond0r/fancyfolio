@@ -34,14 +34,34 @@ test('pasted markdown splits the paragraph into blocks and ignores text/html', a
   await expect(page.getByText('From HTML')).toHaveCount(0);
 });
 
-test('an imported .md file replaces the document', async ({ page }) => {
+test('an imported .md file adds its blocks, renders only them, and imports again', async ({
+  page,
+}) => {
   await page.goto('/');
   await expect(fields(page)).toHaveCount(9);
   await page.waitForLoadState('networkidle');
-  await page.getByLabel('Import .md').setInputFiles({
+  const before = await fields(page).allTextContents();
+  const ids = await page
+    .locator('[data-ff-editor] [data-block-id]')
+    .evaluateAll((blocks) => blocks.map((block) => block.getAttribute('data-block-id')));
+  const commits = page.getByTestId('commits');
+  const file = {
     name: 'notes.md',
     mimeType: 'text/markdown',
     buffer: Buffer.from('# Imported\n\nOne paragraph.\n'),
-  });
-  await expect(fields(page)).toHaveText(['Imported', 'One paragraph.']);
+  };
+  await commits.evaluate((output) => output.replaceChildren());
+  await page.getByLabel('Import .md').setInputFiles(file);
+  await expect(fields(page)).toHaveText([...before, 'Imported', 'One paragraph.']);
+  const rendered = new Set((await commits.textContent())?.trim().split(/\s+/));
+  expect(rendered.size).toBe(2);
+  expect(ids.filter((id) => id !== null && rendered.has(id))).toEqual([]);
+  await page.getByLabel('Import .md').setInputFiles(file);
+  await expect(fields(page)).toHaveText([
+    ...before,
+    'Imported',
+    'One paragraph.',
+    'Imported',
+    'One paragraph.',
+  ]);
 });

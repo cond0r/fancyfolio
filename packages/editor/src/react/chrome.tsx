@@ -70,7 +70,7 @@ const Item = memo(function Item({ entry }: { readonly entry: Entry }) {
 
 export const Chrome = memo(function Chrome({ editor, components, insert, render }: ChromeProps) {
   const element = useRef<HTMLDivElement>(null);
-  const panel = useRef<HTMLDivElement>(null);
+  const panel = useRef<HTMLDialogElement>(null);
   const [menu, inserting] = [useId(), useId()];
   const [configured, setConfigured] = useState<BlockId>();
   const { kinds, actions, inserts } = useMemo(
@@ -140,10 +140,9 @@ export const Chrome = memo(function Chrome({ editor, components, insert, render 
           <Item key={item.label} entry={item} />
         ))}
       </div>
-      <div
+      <dialog
         ref={panel}
         popover="auto"
-        role="dialog"
         aria-label="Block settings"
         data-ff-menu=""
         data-ff-panel=""
@@ -151,7 +150,7 @@ export const Chrome = memo(function Chrome({ editor, components, insert, render 
         {shown !== undefined && (
           <Settings key={configured} editor={editor} block={shown} components={components} />
         )}
-      </div>
+      </dialog>
     </>
   );
   return (

@@ -26,6 +26,7 @@ import { bindImages } from '../dom/image.ts';
 import { bindPresence } from '../dom/presence.ts';
 import { Block, Placeholder } from './block.tsx';
 import { Chrome } from './chrome.tsx';
+import { shipped } from './shipped.ts';
 import { Slash } from './slash.tsx';
 import { Status } from './status.tsx';
 import { Toolbar } from './toolbar.tsx';
@@ -38,9 +39,6 @@ import type {
   SurfaceProps,
   ViewMap,
 } from './types.ts';
-import { shipped } from './views.tsx';
-
-export { Code, Divider, Image, ListItem, Quote } from './views.tsx';
 
 const texts: Insert<readonly []> = [
   { type: 'paragraph', props: {}, label: 'Text' },

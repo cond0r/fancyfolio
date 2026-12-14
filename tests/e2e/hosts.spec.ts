@@ -17,6 +17,7 @@ test.describe('the proxy behind vercel dev', () => {
     ['api.localhost:3200', '/', 404, undefined],
     ['a.b.localhost:3200', '/', 404, undefined],
     ['ines.localhost:3200', '/%2e%2e/dashboard', 404, undefined],
+    ['ines.localhost:3200', '/', 200, undefined],
   ] as const) {
     test(`answers ${status} with the security headers for ${path} on ${host}`, async ({
       request,
@@ -38,4 +39,12 @@ test('the API answers 404 on a tenant host', async ({ request }) => {
   });
   expect(res.status()).toBe(404);
   expect(await res.json()).toEqual({ error: 'Not found', requestId: expect.any(String) });
+});
+
+test('the seeded tenant home shows its display name from the database', async ({ request }) => {
+  const res = await request.get('http://localhost:3200/', {
+    headers: { 'x-forwarded-host': 'ines.localhost:3200' },
+  });
+  expect(res.status()).toBe(200);
+  expect(await res.text()).toContain('Ines Duarte');
 });

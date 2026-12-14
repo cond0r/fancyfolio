@@ -19,7 +19,7 @@ function conflictOf(error: unknown): string | undefined {
   return typeof cause.constraint === 'string' ? conflicts.get(cause.constraint) : undefined;
 }
 
-async function claimSite(userId: string, subdomain: string) {
+export async function claimSite(userId: string, subdomain: string) {
   try {
     const tenant = await db.withTenant(
       { kind: 'user', userId, onboarding: true },

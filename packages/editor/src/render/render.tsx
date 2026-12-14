@@ -3,8 +3,9 @@ import { fromStored, remainderOf } from '../core/document.ts';
 import { marksIn } from '../core/marks.ts';
 import { registryOf } from '../core/registry.ts';
 import type { AnyComponent, BlockId, Doc, SafeHref } from '../core/types.ts';
+import { shipped } from '../react/shipped.ts';
 import type { AnyViews, ViewMap } from '../react/types.ts';
-import { Raw, shipped } from '../react/views.tsx';
+import { Raw } from '../react/views.tsx';
 import { renderInline } from './inline.tsx';
 import type { Rendered, RenderOptions } from './types.ts';
 

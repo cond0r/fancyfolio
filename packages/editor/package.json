@@ -11,7 +11,7 @@
     "./markdown": "./src/markdown/markdown.ts",
     "./portfolio": "./src/portfolio.ts",
     "./testing": "./test/convergence.ts",
-    "./react": "./src/react/editor.tsx",
+    "./react": "./src/react/index.ts",
     "./render": "./src/render/render.tsx",
     "./chrome.css": "./src/chrome.css",
     "./content.css": "./src/content.css",

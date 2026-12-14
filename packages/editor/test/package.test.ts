@@ -74,6 +74,18 @@ describe('the package root', () => {
     expect(exported).toEqual([]);
   });
 
+  it('exports createReactEditor and the shipped views from ./react', async () => {
+    const react = Object.getOwnPropertyDescriptors(await import('@fancyfolio/editor/react'));
+    expect(Object.keys(react).sort()).toEqual([
+      'Code',
+      'Divider',
+      'Image',
+      'ListItem',
+      'Quote',
+      'createReactEditor',
+    ]);
+  });
+
   it('exports ./palette.css with a token for every palette colour', () => {
     for (const name of Object.keys(colors)) expect(palette).toContain(`--ff-color-${name}:`);
   });

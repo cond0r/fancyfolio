@@ -71,6 +71,17 @@ export function pathOf(view: DocView, blockId: BlockId): readonly BlockId[] | un
   return path;
 }
 
+export function isWithin(view: DocView, blockId: BlockId, root: BlockId): boolean | undefined {
+  let within = blockId === root;
+  let parent = view.parentOf(blockId);
+  while (parent !== null) {
+    if (parent === undefined) return undefined;
+    within ||= parent.blockId === root;
+    parent = view.parentOf(parent.blockId);
+  }
+  return within;
+}
+
 export function depthOf(view: DocView, blockId: BlockId): number | undefined {
   const path = pathOf(view, blockId);
   return path === undefined ? undefined : path.length - 1;

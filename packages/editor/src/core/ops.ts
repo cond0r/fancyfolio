@@ -272,11 +272,12 @@ function slotsFor(
   const names = component.slots ?? [];
   if (names.length === 0 && slots === undefined) return undefined;
   const given = Object.entries(slots ?? {});
+  const empty: Slots = Object.fromEntries(names.map((name) => [name, []]));
   const fresh =
     (raw || given.length === names.length) &&
-    given.every(([name, ids]) => names.includes(name) && ids.length === 0);
+    given.every(([name, ids]) => Object.hasOwn(empty, name) && ids.length === 0);
   if (names.length === 0 || !fresh) refuse(op, 'slots start empty');
-  return Object.fromEntries(names.map((name) => [name, []]));
+  return empty;
 }
 
 function placed(op: Op, view: DocView, blockId: BlockId): Place {
@@ -592,30 +593,27 @@ function planned(
       if (op.type === block.type && sameJson(props, block.props)) {
         refuse(op, 'block already has that type');
       }
+      const carried = Object.fromEntries(
+        target.fields.map((name) => [
+          name,
+          Object.hasOwn(block.fields, name) ? block.fields[name] : '',
+        ]),
+      );
       const texts = Object.entries(block.fields);
-      if (!raw && texts.some(([name, text]) => text !== '' && !target.fields.includes(name))) {
+      if (!raw && texts.some(([name, text]) => text !== '' && !Object.hasOwn(carried, name))) {
         refuse(op, 'the new type has no field for its text');
       }
-      const fields = allowedFields(
-        target,
-        Object.fromEntries(
-          target.fields.map((name) => [
-            name,
-            Object.hasOwn(block.fields, name) ? block.fields[name] : '',
-          ]),
-        ),
-        fail,
-      );
+      const fields = allowedFields(target, carried, fail);
       if (!raw) moving(op, block.type, op.type, '', Object.values(fields).join(''));
       const kept = block.slots ?? {};
       const names = target.slots ?? [];
-      const orphans = Object.entries(kept).flatMap(([name, ids]) =>
-        names.includes(name) ? [] : ids,
-      );
-      if (!raw && orphans.length > 0) refuse(op, 'the new type has no slot for its blocks');
       const slots = Object.fromEntries(
         names.map((name) => [name, Object.hasOwn(kept, name) ? kept[name] : []]),
       );
+      const orphans = Object.entries(kept).flatMap(([name, ids]) =>
+        Object.hasOwn(slots, name) ? [] : ids,
+      );
+      if (!raw && orphans.length > 0) refuse(op, 'the new type has no slot for its blocks');
       const bare: Block = { id: blockId, type: op.type, props, fields };
       const made = marking(registry, target, bare, fields, block.marks ?? {}, fail);
       const at = view.ids.indexOf(blockId) + 1;

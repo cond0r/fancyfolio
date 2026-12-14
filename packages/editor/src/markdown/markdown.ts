@@ -460,9 +460,9 @@ function canonical(block: Block, doc: Doc, registry: Coded): string {
   return chosen;
 }
 
-function relisted(markdown: string, avoid: readonly (string | undefined)[]) {
+function relisted(markdown: string, [before, after]: readonly (string | undefined)[]) {
   const markers = /^\d/.test(markdown) ? ['.', ')'] : ['-', '*', '+'];
-  const marker = markers.find((each) => !avoid.includes(each)) ?? markers[0];
+  const marker = markers.find((each) => each !== before && each !== after) ?? markers[0];
   const markdownAt = (_: string, digits: string) => digits + marker;
   return { markdown: markdown.replace(/^(\d*)[-.](?= |$)/gm, markdownAt), marker };
 }

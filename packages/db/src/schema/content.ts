@@ -131,6 +131,9 @@ export const caseStudies = pgTable(
     experienceId: uuid('experience_id'),
     publishedAt: timestamp('published_at', { withTimezone: true, mode: 'string' }),
     sourceHash: text('source_hash'),
+    saveKey: uuid('save_key'),
+    bodyVersion: uuid('body_version').defaultRandom().notNull(),
+    metaVersion: uuid('meta_version').defaultRandom().notNull(),
     updatedAt: updatedAt(),
   },
   (table) => [

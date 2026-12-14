@@ -89,4 +89,8 @@ export const seedOwnerEnv = v.object({
   SEED_PASSWORD: v.string(),
 });
 
+export const seedQaEnv = v.object({
+  QA_PASSWORD: v.pipe(v.string(), v.minLength(12), v.maxLength(128)),
+});
+
 export const env = parseEnv(apiEnv, process.env);

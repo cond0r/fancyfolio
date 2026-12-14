@@ -18,7 +18,8 @@
     "db:migrate": "node packages/db/scripts/migrate.ts",
     "db:ping": "node packages/db/scripts/ping.ts",
     "db:roles": "node packages/db/scripts/db-roles.ts",
-    "db:seed:owner": "node apps/api/scripts/seed-owner.ts"
+    "db:seed:owner": "node apps/api/scripts/seed-owner.ts",
+    "db:seed:qa": "node apps/api/scripts/seed-qa.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "2.5.15",

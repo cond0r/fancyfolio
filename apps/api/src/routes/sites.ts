@@ -13,7 +13,7 @@ import { Hono } from 'hono';
 import { db } from '../db.ts';
 import { type Env, notFound, pathParams, responds } from '../shell.ts';
 
-const card = {
+export const card = {
   slug: caseStudies.slug,
   title: caseStudies.title,
   summary: caseStudies.summary,
@@ -21,6 +21,15 @@ const card = {
   experienceId: caseStudies.experienceId,
   publishedAt: caseStudies.publishedAt,
   updatedAt: caseStudies.updatedAt,
+};
+
+export const projectCard = {
+  id: projects.id,
+  name: projects.name,
+  description: projects.description,
+  url: projects.url,
+  repoUrl: projects.repoUrl,
+  tags: projects.tags,
 };
 
 function readSite<T>(key: string, read: (tx: TenantTransaction) => Promise<T>) {
@@ -64,17 +73,7 @@ export const sites = new Hono<Env>()
           })
           .from(experiences)
           .orderBy(desc(experiences.startsOn), asc(experiences.id)),
-        tx
-          .select({
-            id: projects.id,
-            name: projects.name,
-            description: projects.description,
-            url: projects.url,
-            repoUrl: projects.repoUrl,
-            tags: projects.tags,
-          })
-          .from(projects)
-          .orderBy(desc(projects.createdAt), asc(projects.id)),
+        tx.select(projectCard).from(projects).orderBy(desc(projects.createdAt), asc(projects.id)),
         tx
           .select(card)
           .from(caseStudies)

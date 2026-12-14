@@ -28,4 +28,6 @@ export const LIMITS = {
   projects: 100,
   roomSeed: 200_000,
   jsonBodyBytes: 1_048_576,
+  searchQuery: 100,
+  searchResults: 20,
 } as const;

@@ -384,6 +384,7 @@ describe('the public routes only read', () => {
       for (const path of [
         '/api/v1/sites/amara-sites',
         '/api/v1/sites/amara-sites/case-studies/billing-rewrite',
+        '/api/v1/sites/amara-sites/search?q=x',
       ]) {
         const res = await api.request(path, {
           method,

@@ -119,6 +119,12 @@ export function requestHeaders<Schema extends v.GenericSchema>(schema: Schema) {
   });
 }
 
+export function queryParams<Schema extends v.GenericSchema>(schema: Schema) {
+  return validator('query', schema, (result, c: Context<Env>) => {
+    if (!result.success) return refuse(c, 400);
+  });
+}
+
 export const limitBody = (maxSize: number) =>
   bodyLimit({ maxSize, onError: (c) => refuse(c, 413) });
 const jsonLimit = limitBody(LIMITS.jsonBodyBytes);

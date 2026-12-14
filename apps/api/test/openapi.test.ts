@@ -29,6 +29,7 @@ describe('GET /api/openapi.json', () => {
       'ErrorBody',
       'SiteBundle',
       'CaseStudy',
+      'SearchResults',
       'Tenant',
       'Me',
       'Profile',
@@ -83,7 +84,8 @@ describe('GET /api/openapi.json', () => {
       (path) =>
         !path.startsWith('/api/v1/rooms/') &&
         !path.startsWith('/api/v1/me/') &&
-        path !== '/api/v1/tenants',
+        path !== '/api/v1/tenants' &&
+        path !== '/api/v1/sites/{key}/search',
     );
     expect(JSON.stringify(sites.map((path) => document.paths[path]))).not.toContain('"400"');
   });

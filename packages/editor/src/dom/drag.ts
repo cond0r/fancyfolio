@@ -1,4 +1,4 @@
-import { pathOf } from '../core/tree.ts';
+import { isWithin } from '../core/tree.ts';
 import type { Block, BlockId, Editor } from '../core/types.ts';
 import { blockElement, positionOf } from './overlay.ts';
 import { place } from './selection.ts';
@@ -92,7 +92,7 @@ export function bindDrag(
     let block: HTMLElement | null | undefined = own;
     while (block) {
       const id = block.dataset.blockId;
-      if (id !== undefined && pathOf(view, id)?.includes(blockId) === false) {
+      if (id !== undefined && isWithin(view, id, blockId) === false) {
         const inPadding = block === own && hit !== own;
         return (inPadding ? nearest(own, blockId, y) : undefined) ?? { id, block };
       }

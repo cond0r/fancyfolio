@@ -51,9 +51,12 @@ function readParts<Props, Field extends string>(
   );
   const texts: [string, string][] = [];
   const marks: { [F in Field]?: readonly Mark[] } = {};
+  const inlined = Object.fromEntries(
+    (spec.inline ?? []).map((name) => [name, inlineIn(values.get(name) ?? '')]),
+  );
   for (const name of spec.attributes) {
     const value = values.get(name) ?? '';
-    const inline = spec.inline?.includes(name) ? inlineIn(value) : { text: value, marks: [] };
+    const inline = Object.hasOwn(inlined, name) ? inlined[name] : { text: value, marks: [] };
     if (inline === undefined) return undefined;
     texts.push([name, inline.text]);
     if (inline.marks.length > 0) marks[name] = inline.marks;
@@ -101,10 +104,13 @@ function attributesOf<Props, Field extends string, Slot extends string>(
     const value = block.props[key];
     if (typeof value === 'string') entries.push([key, attributeText(value)]);
   }
+  const inlineMarks = Object.fromEntries(
+    (spec.inline ?? []).map((name) => [name, block.marks?.[name] ?? []]),
+  );
   for (const name of spec.attributes) {
     const text = block.fields[name];
     if (text === '') continue;
-    const source = spec.inline?.includes(name) ? inline(text, block.marks?.[name] ?? []) : text;
+    const source = Object.hasOwn(inlineMarks, name) ? inline(text, inlineMarks[name]) : text;
     entries.push([name, attributeText(source)]);
   }
   return Object.fromEntries(entries);

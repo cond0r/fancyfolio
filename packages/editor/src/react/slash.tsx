@@ -14,6 +14,11 @@ const matches = (label: string, query: string) =>
     .split(/\s+/)
     .some((word) => word.startsWith(query.toLowerCase()));
 
+function showOnly(items: readonly HTMLElement[], shown: readonly number[]): void {
+  for (const item of items) item.hidden = true;
+  for (const index of shown) items[index]?.toggleAttribute('hidden', false);
+}
+
 function bindSlash(list: HTMLElement, editor: Editor, choices: readonly Entry[]): () => void {
   const root = list.closest<HTMLElement>('[data-ff-editor]');
   const announce = root?.querySelector(':scope > [data-ff-announce]');
@@ -79,7 +84,7 @@ function bindSlash(list: HTMLElement, editor: Editor, choices: readonly Entry[])
     const shown = current.allowed.filter((index) => matches(choices[index]?.label ?? '', at.query));
     const [first] = shown;
     if (first === undefined) return close();
-    for (const [index, item] of items.entries()) item.hidden = !shown.includes(index);
+    showOnly(items, shown);
     if (!list.matches(':popover-open')) list.showPopover();
     open = current;
     current.text = at.text;

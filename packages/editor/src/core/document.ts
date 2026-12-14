@@ -89,16 +89,16 @@ export function fromStored(json: unknown, registry: Registry, newId: () => Block
     parentOf: (id) => parents.get(id),
   };
   const seen = new Set<BlockId>();
-  const blockIds: BlockId[] = [];
+  const blockIds = new Set<BlockId>();
   for (const { input, parent, keys } of entries) {
-    if (parent !== null && blockIds.includes(parent.blockId)) continue;
+    if (parent !== null && blockIds.has(parent.blockId)) continue;
     const fresh = !seen.has(input.id) && Object.keys(input).every((key) => keys.includes(key));
     seen.add(input.id);
     const list = parent === null ? ids : blocks.get(parent.blockId)?.slots?.[parent.slot];
     const op = { kind: 'insertBlock', block: input, parent, index: list?.length ?? 0 };
     const change = fresh ? planned(view, op, registry) : undefined;
     if (change === undefined) {
-      blockIds.push(input.id);
+      blockIds.add(input.id);
       continue;
     }
     for (const [id, at] of relinked(view, change)) {
@@ -108,17 +108,16 @@ export function fromStored(json: unknown, registry: Registry, newId: () => Block
     for (const block of change.put) blocks.set(block.id, block);
     ids = change.ids ?? ids;
   }
-  if (blockIds.length > 0) return { ok: false, reason: 'invalid', blockIds };
+  if (blockIds.size > 0) return { ok: false, reason: 'invalid', blockIds: [...blockIds] };
   if (ids.length === 0) return { ok: true, doc: docOf([emptyParagraph(newId())]) };
   return { ok: true, doc: { ids, blocks, sources: new Map() } };
 }
 
-function without(list: unknown, ids: readonly BlockId[]): unknown {
+function without(list: unknown, ids: ReadonlySet<BlockId>): unknown {
   if (!Array.isArray(list)) return list;
   return list
     .filter(
-      (block: unknown) =>
-        !(isRecord(block) && typeof block.id === 'string' && ids.includes(block.id)),
+      (block: unknown) => !(isRecord(block) && typeof block.id === 'string' && ids.has(block.id)),
     )
     .map((block: unknown) => {
       if (!isRecord(block) || !isRecord(block.slots)) return block;
@@ -138,7 +137,7 @@ export function remainderOf(
 ): Doc | undefined {
   if (refused.reason !== 'invalid' || !isRecord(json)) return undefined;
   const rest = fromStored(
-    { ...json, blocks: without(json.blocks, refused.blockIds) },
+    { ...json, blocks: without(json.blocks, new Set(refused.blockIds)) },
     registry,
     newId,
   );

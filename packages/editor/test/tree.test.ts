@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { childrenOf, depthOf, pathOf, placeOf } from '../src/core/tree.ts';
+import { childrenOf, depthOf, isWithin, pathOf, placeOf } from '../src/core/tree.ts';
 import type { AnyComponent, Doc, DocView, Op, Parent } from '../src/core/types.ts';
 import type { AnyCodecs } from '../src/markdown/types.ts';
 import { editorOf } from './editor.ts';
@@ -117,5 +117,16 @@ describe('the parent index', () => {
       depth,
       children,
     ]);
+  });
+
+  it.each([
+    ['a child in its callout', 'b3', 'b1', true],
+    ['a block in itself', 'b1', 'b1', true],
+    ['a callout in its child', 'b1', 'b3', false],
+    ['a sibling', 'b0', 'b1', false],
+    ['an unknown id', 'missing', 'b1', undefined],
+  ])('tells whether %s is within', (_name, blockId, root, within) => {
+    const { view } = editorAt(page);
+    expect(isWithin(view, blockId, root)).toBe(within);
   });
 });

@@ -2,7 +2,8 @@ import { memo, useCallback, useId } from 'react';
 import type { Case, Editor } from '../core/types.ts';
 import { colors } from '../dialect.ts';
 import { bindToolbar } from '../dom/toolbar.ts';
-import { Icon, iconPaths } from './icons.tsx';
+import { iconPaths } from './icon-paths.ts';
+import { Icon } from './icons.tsx';
 import type { Toggle } from './types.ts';
 
 const toggles: readonly Toggle[] = [

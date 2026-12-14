@@ -43,8 +43,7 @@ function download(markdown: string) {
   setTimeout(() => URL.revokeObjectURL(url), 0);
 }
 
-function useLocalDocument(initialDoc: StoredDocument) {
-  const [opened, setOpened] = useState({ doc: initialDoc, key: 0 });
+function useLocalDocument() {
   const saved = useRef<HTMLOutputElement>(null);
   const latest = useRef(1);
   const onSave = useCallback<OnSave>(async (doc, version) => {
@@ -60,24 +59,30 @@ function useLocalDocument(initialDoc: StoredDocument) {
   const restart = useCallback(() => {
     latest.current = 1;
   }, []);
-  const open = useCallback(
-    (doc: StoredDocument) => {
-      restart();
-      setOpened(({ key }) => ({ doc, key: key + 1 }));
-    },
-    [restart],
-  );
+  return { saved, onSave, restart };
+}
+
+function useImport(editor: RefObject<Editing | null>) {
+  const [importFailed, setImportFailed] = useState(false);
   const importMarkdown = useCallback(
     (event: ChangeEvent<HTMLInputElement>) => {
-      const [file] = event.currentTarget.files ?? [];
+      const input = event.currentTarget;
+      const [file] = input.files ?? [];
       if (file === undefined) return;
-      Promise.all([file.text(), loadEditor()])
-        .then(([markdown, { storedOf }]) => open(storedOf(markdown)))
-        .catch((error: unknown) => console.error(error));
+      file
+        .text()
+        .then((markdown) => setImportFailed(!(editor.current?.paste(markdown, 'file') ?? false)))
+        .catch((error: unknown) => {
+          setImportFailed(true);
+          console.error(error);
+        })
+        .finally(() => {
+          input.value = '';
+        });
     },
-    [open],
+    [editor],
   );
-  return { opened, saved, onSave, restart, importMarkdown };
+  return { importFailed, importMarkdown };
 }
 
 function useShareLink(
@@ -118,10 +123,11 @@ export function HomeEditor({
   readonly initialDoc: StoredDocument;
   readonly preview: ReactNode;
 }) {
-  const { opened, saved, onSave, restart, importMarkdown } = useLocalDocument(initialDoc);
+  const { saved, onSave, restart } = useLocalDocument();
   const commits = useRef<HTMLOutputElement>(null);
   const onRender = useCallback((id: string) => commits.current?.append(`${id} `), []);
   const editor = useRef<Editing>(null);
+  const { importFailed, importMarkdown } = useImport(editor);
   const exportMarkdown = useCallback(() => {
     const shown = editor.current;
     if (shown === null) return;
@@ -130,7 +136,7 @@ export function HomeEditor({
       .catch((error: unknown) => console.error(error));
   }, []);
   const { room, joined, joining, failed, rejoin, share } = useRoom(initialDoc, onSave);
-  const known = typeof room === 'string' || opened.key > 0 ? null : preview;
+  const known = typeof room === 'string' ? null : preview;
   const placeholder = known ?? <EditorSkeleton />;
   const [ready, setReady] = useState(false);
   const attach = useCallback((shown: Editing | null) => {
@@ -143,8 +149,9 @@ export function HomeEditor({
       <DocumentBar
         ready={ready}
         onExport={exportMarkdown}
-        canImport={typeof room !== 'string'}
+        canImport={ready && typeof room !== 'string'}
         onImport={importMarkdown}
+        importFailed={importFailed}
         {...(canShare && { share: { copied, failed: shareFailed, joining, onShare } })}
       />
       <div
@@ -160,8 +167,8 @@ export function HomeEditor({
               placeholder
             ) : (
               <LoadedEditor
-                key={joined === undefined ? opened.key : 'room'}
-                {...(joined ?? { initialDoc: opened.doc, version: '1', onSave })}
+                key={joined === undefined ? 'local' : 'room'}
+                {...(joined ?? { initialDoc, version: '1', onSave })}
                 ref={attach}
                 onRender={onRender}
                 safeHref={isLinkUrl}

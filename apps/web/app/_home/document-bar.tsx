@@ -8,12 +8,14 @@ export function DocumentBar({
   onExport,
   canImport,
   onImport,
+  importFailed,
   share,
 }: {
   readonly ready: boolean;
   readonly onExport: () => void;
   readonly canImport: boolean;
   readonly onImport: (event: ChangeEvent<HTMLInputElement>) => void;
+  readonly importFailed: boolean;
   readonly share?: {
     readonly copied: boolean;
     readonly failed: boolean;
@@ -39,6 +41,11 @@ export function DocumentBar({
           className="sr-only"
         />
       </label>
+      {importFailed && (
+        <p role="alert" className="text-sm text-red-700">
+          This file could not be imported.
+        </p>
+      )}
       <button type="button" onClick={onExport} disabled={!ready} className={control}>
         Export .md
       </button>

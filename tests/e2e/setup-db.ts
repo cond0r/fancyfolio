@@ -1,23 +1,34 @@
 import { connect } from '../../packages/db/src/client.ts';
+import { tenantLimits } from '../../packages/db/src/with-tenant.ts';
 import { migrateDatabase } from '../../packages/db/test/setup.ts';
 import { databaseUrls } from './database.ts';
 
 const name = process.argv[2] ?? '';
 const urls = databaseUrls(name);
 
-const maintenance = connect(urls.maintenance);
+async function step<T>(title: string, work: () => Promise<T>): Promise<T> {
+  try {
+    return await work();
+  } catch (error) {
+    throw new Error(`${title} failed`, { cause: error });
+  }
+}
+
+const maintenance = connect(urls.maintenance, tenantLimits);
 try {
-  await maintenance.query(`drop database if exists ${name} with (force)`);
-  await maintenance.query(`create database ${name}`);
+  await step(`drop database ${name}`, () =>
+    maintenance.query(`drop database if exists ${name} with (force)`),
+  );
+  await step(`create database ${name}`, () => maintenance.query(`create database ${name}`));
 } finally {
   await maintenance.end();
 }
-await migrateDatabase(urls.owner);
+await step(`migrate ${name}`, () => migrateDatabase(urls.owner, tenantLimits));
 
 process.env.DATABASE_URL = urls.app;
 process.env.AUTH_DATABASE_URL = urls.auth;
 const { seedSite } = await import('../../apps/api/scripts/fixture/seed.ts');
 const { ines } = await import('../../apps/api/scripts/fixture/sites/ines.ts');
-await seedSite(ines);
+await step(`seed ${name}`, () => seedSite(ines));
 console.log(`Seeded ${name}.`);
 process.exit(0);

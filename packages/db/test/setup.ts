@@ -94,8 +94,11 @@ async function useTarget(project: TestProject): Promise<undefined> {
   }
 }
 
-export async function migrateDatabase(ownerUrl: string): Promise<void> {
-  const owner = connect(ownerUrl);
+export async function migrateDatabase(
+  ownerUrl: string,
+  limits: Parameters<typeof connect>[1] = {},
+): Promise<void> {
+  const owner = connect(ownerUrl, limits);
   const db = drizzle(owner);
   try {
     await db.execute(sql`

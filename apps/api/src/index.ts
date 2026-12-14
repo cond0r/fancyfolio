@@ -13,6 +13,7 @@ import { me } from './routes/me.ts';
 import { profileRoute } from './routes/profile.ts';
 import { projectsRoute } from './routes/projects.ts';
 import { rooms } from './routes/rooms.ts';
+import { search } from './routes/search.ts';
 import { sites } from './routes/sites.ts';
 import { tenantsRoute } from './routes/tenants.ts';
 import {
@@ -49,6 +50,7 @@ const app = new Hono<Env>({ getPath: encodedPath })
   .use('/v1/rooms/auth', smallBody)
   .use('/v1/rooms/seed', seedBody)
   .route('/v1/sites', sites)
+  .route('/v1/sites', search)
   .route('/v1/rooms', rooms)
   .route('/v1/me', me)
   .route('/v1/me/profile', profileRoute)

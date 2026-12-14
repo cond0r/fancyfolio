@@ -12,5 +12,6 @@ export * from './profile.ts';
 export * from './projects.ts';
 export * from './reserved.ts';
 export * from './room.ts';
+export * from './search.ts';
 export * from './sites.ts';
 export * from './tenants.ts';

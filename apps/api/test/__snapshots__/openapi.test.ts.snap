@@ -1038,6 +1038,121 @@ exports[`GET /api/openapi.json > serves the document generated from the contract
         ],
         "type": "object",
       },
+      "SearchResults": {
+        "additionalProperties": false,
+        "properties": {
+          "caseStudies": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "coverUrl": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                    },
+                    {
+                      "type": "null",
+                    },
+                  ],
+                },
+                "experienceId": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                    },
+                    {
+                      "type": "null",
+                    },
+                  ],
+                },
+                "publishedAt": {
+                  "type": "string",
+                },
+                "slug": {
+                  "type": "string",
+                },
+                "summary": {
+                  "type": "string",
+                },
+                "title": {
+                  "type": "string",
+                },
+                "updatedAt": {
+                  "type": "string",
+                },
+              },
+              "required": [
+                "slug",
+                "title",
+                "summary",
+                "coverUrl",
+                "experienceId",
+                "publishedAt",
+                "updatedAt",
+              ],
+              "type": "object",
+            },
+            "type": "array",
+          },
+          "projects": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "description": {
+                  "type": "string",
+                },
+                "id": {
+                  "type": "string",
+                },
+                "name": {
+                  "type": "string",
+                },
+                "repoUrl": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                    },
+                    {
+                      "type": "null",
+                    },
+                  ],
+                },
+                "tags": {
+                  "items": {
+                    "type": "string",
+                  },
+                  "type": "array",
+                },
+                "url": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                    },
+                    {
+                      "type": "null",
+                    },
+                  ],
+                },
+              },
+              "required": [
+                "id",
+                "name",
+                "description",
+                "url",
+                "repoUrl",
+                "tags",
+              ],
+              "type": "object",
+            },
+            "type": "array",
+          },
+        },
+        "required": [
+          "caseStudies",
+          "projects",
+        ],
+        "type": "object",
+      },
       "SiteBundle": {
         "additionalProperties": false,
         "properties": {
@@ -3404,6 +3519,76 @@ exports[`GET /api/openapi.json > serves the document generated from the contract
               },
             },
             "description": "OK",
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody",
+                },
+              },
+            },
+            "description": "Not found",
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody",
+                },
+              },
+            },
+            "description": "Internal error",
+          },
+        },
+      },
+    },
+    "/api/v1/sites/{key}/search": {
+      "get": {
+        "operationId": "getApiV1SitesByKeySearch",
+        "parameters": [
+          {
+            "description": "A subdomain or the live custom domain of a site",
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "type": "string",
+            },
+          },
+          {
+            "description": "Search words, 1 to 100 characters without control characters",
+            "in": "query",
+            "name": "q",
+            "required": true,
+            "schema": {
+              "maxLength": 100,
+              "minLength": 1,
+              "pattern": "^\\P{Cc}*$",
+              "type": "string",
+            },
+          },
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchResults",
+                },
+              },
+            },
+            "description": "OK",
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody",
+                },
+              },
+            },
+            "description": "Bad request",
           },
           "404": {
             "content": {

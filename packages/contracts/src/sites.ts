@@ -31,6 +31,15 @@ export const caseStudyCard = v.strictObject({
   updatedAt: text,
 });
 
+export const projectCard = v.strictObject({
+  id: text,
+  name: text,
+  description: text,
+  url: optionalText,
+  repoUrl: optionalText,
+  tags: v.array(text),
+});
+
 const storedBody = v.looseObject({ blocks: v.array(v.unknown()) });
 
 export const caseStudy = v.pipe(
@@ -62,21 +71,13 @@ export const siteBundle = v.pipe(
         summaryMd: text,
       }),
     ),
-    projects: v.array(
-      v.strictObject({
-        id: text,
-        name: text,
-        description: text,
-        url: optionalText,
-        repoUrl: optionalText,
-        tags: v.array(text),
-      }),
-    ),
+    projects: v.array(projectCard),
     caseStudies: v.array(caseStudyCard),
   }),
   v.metadata({ ref: 'SiteBundle' }),
 );
 
 export type CaseStudyCard = v.InferOutput<typeof caseStudyCard>;
+export type ProjectCard = v.InferOutput<typeof projectCard>;
 export type CaseStudy = v.InferOutput<typeof caseStudy>;
 export type SiteBundle = v.InferOutput<typeof siteBundle>;

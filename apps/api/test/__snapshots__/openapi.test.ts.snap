@@ -80,6 +80,20 @@ exports[`GET /api/openapi.json > serves the document generated from the contract
         ],
         "type": "object",
       },
+      "DeleteCaseStudy": {
+        "additionalProperties": false,
+        "properties": {
+          "metaVersion": {
+            "description": "The metadata version read with the case study, sent back unchanged",
+            "format": "uuid",
+            "type": "string",
+          },
+        },
+        "required": [
+          "metaVersion",
+        ],
+        "type": "object",
+      },
       "DeleteItem": {
         "additionalProperties": false,
         "properties": {
@@ -263,6 +277,211 @@ exports[`GET /api/openapi.json > serves the document generated from the contract
         ],
         "type": "object",
       },
+      "NewCaseStudy": {
+        "additionalProperties": false,
+        "properties": {
+          "body": {
+            "additionalProperties": false,
+            "properties": {
+              "blocks": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "fields": {
+                      "additionalProperties": {
+                        "type": "string",
+                      },
+                      "propertyNames": {
+                        "minLength": 1,
+                        "type": "string",
+                      },
+                      "type": "object",
+                    },
+                    "id": {
+                      "pattern": "^[A-Za-z0-9_-]{1,64}$",
+                      "type": "string",
+                    },
+                    "marks": {
+                      "additionalProperties": {
+                        "items": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "color": {
+                              "type": "string",
+                            },
+                            "from": {
+                              "type": "number",
+                            },
+                            "href": {
+                              "type": "string",
+                            },
+                            "to": {
+                              "type": "number",
+                            },
+                            "type": {
+                              "minLength": 1,
+                              "type": "string",
+                            },
+                          },
+                          "required": [
+                            "type",
+                            "from",
+                            "to",
+                          ],
+                          "type": "object",
+                        },
+                        "maxItems": 500,
+                        "type": "array",
+                      },
+                      "propertyNames": {
+                        "minLength": 1,
+                        "type": "string",
+                      },
+                      "type": "object",
+                    },
+                    "props": {},
+                    "slots": {
+                      "additionalProperties": {
+                        "items": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "fields": {
+                              "additionalProperties": {
+                                "type": "string",
+                              },
+                              "propertyNames": {
+                                "minLength": 1,
+                                "type": "string",
+                              },
+                              "type": "object",
+                            },
+                            "id": {
+                              "pattern": "^[A-Za-z0-9_-]{1,64}$",
+                              "type": "string",
+                            },
+                            "marks": {
+                              "additionalProperties": {
+                                "items": {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "color": {
+                                      "type": "string",
+                                    },
+                                    "from": {
+                                      "type": "number",
+                                    },
+                                    "href": {
+                                      "type": "string",
+                                    },
+                                    "to": {
+                                      "type": "number",
+                                    },
+                                    "type": {
+                                      "minLength": 1,
+                                      "type": "string",
+                                    },
+                                  },
+                                  "required": [
+                                    "type",
+                                    "from",
+                                    "to",
+                                  ],
+                                  "type": "object",
+                                },
+                                "maxItems": 500,
+                                "type": "array",
+                              },
+                              "propertyNames": {
+                                "minLength": 1,
+                                "type": "string",
+                              },
+                              "type": "object",
+                            },
+                            "props": {},
+                            "type": {
+                              "minLength": 1,
+                              "type": "string",
+                            },
+                          },
+                          "required": [
+                            "id",
+                            "type",
+                            "props",
+                            "fields",
+                          ],
+                          "type": "object",
+                        },
+                        "type": "array",
+                      },
+                      "propertyNames": {
+                        "minLength": 1,
+                        "type": "string",
+                      },
+                      "type": "object",
+                    },
+                    "type": {
+                      "minLength": 1,
+                      "type": "string",
+                    },
+                  },
+                  "required": [
+                    "id",
+                    "type",
+                    "props",
+                    "fields",
+                  ],
+                  "type": "object",
+                },
+                "type": "array",
+              },
+              "format": {
+                "minimum": 1,
+                "type": "integer",
+              },
+            },
+            "required": [
+              "format",
+              "blocks",
+            ],
+            "type": "object",
+          },
+          "experienceId": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string",
+              },
+              {
+                "type": "null",
+              },
+            ],
+          },
+          "published": {
+            "type": "boolean",
+          },
+          "slug": {
+            "description": "Lower-case letters and digits in hyphen-separated groups, at most 64 characters",
+            "type": "string",
+          },
+          "summary": {
+            "maxLength": 300,
+            "type": "string",
+          },
+          "title": {
+            "maxLength": 160,
+            "minLength": 1,
+            "type": "string",
+          },
+        },
+        "required": [
+          "slug",
+          "title",
+          "summary",
+          "experienceId",
+          "published",
+        ],
+        "type": "object",
+      },
       "NewExperience": {
         "additionalProperties": false,
         "properties": {
@@ -361,6 +580,157 @@ exports[`GET /api/openapi.json > serves the document generated from the contract
           "url",
           "repoUrl",
           "tags",
+        ],
+        "type": "object",
+      },
+      "OwnerCaseStudy": {
+        "additionalProperties": false,
+        "properties": {
+          "body": {
+            "properties": {
+              "blocks": {
+                "items": {},
+                "type": "array",
+              },
+            },
+            "required": [
+              "blocks",
+            ],
+            "type": "object",
+          },
+          "bodyVersion": {
+            "type": "string",
+          },
+          "coverUrl": {
+            "anyOf": [
+              {
+                "type": "string",
+              },
+              {
+                "type": "null",
+              },
+            ],
+          },
+          "experienceId": {
+            "anyOf": [
+              {
+                "type": "string",
+              },
+              {
+                "type": "null",
+              },
+            ],
+          },
+          "id": {
+            "type": "string",
+          },
+          "metaVersion": {
+            "type": "string",
+          },
+          "publishedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+              },
+              {
+                "type": "null",
+              },
+            ],
+          },
+          "slug": {
+            "type": "string",
+          },
+          "summary": {
+            "type": "string",
+          },
+          "title": {
+            "type": "string",
+          },
+          "updatedAt": {
+            "type": "string",
+          },
+        },
+        "required": [
+          "id",
+          "slug",
+          "title",
+          "summary",
+          "coverUrl",
+          "experienceId",
+          "publishedAt",
+          "updatedAt",
+          "metaVersion",
+          "bodyVersion",
+          "body",
+        ],
+        "type": "object",
+      },
+      "OwnerCaseStudyCard": {
+        "additionalProperties": false,
+        "properties": {
+          "bodyVersion": {
+            "type": "string",
+          },
+          "coverUrl": {
+            "anyOf": [
+              {
+                "type": "string",
+              },
+              {
+                "type": "null",
+              },
+            ],
+          },
+          "experienceId": {
+            "anyOf": [
+              {
+                "type": "string",
+              },
+              {
+                "type": "null",
+              },
+            ],
+          },
+          "id": {
+            "type": "string",
+          },
+          "metaVersion": {
+            "type": "string",
+          },
+          "publishedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+              },
+              {
+                "type": "null",
+              },
+            ],
+          },
+          "slug": {
+            "type": "string",
+          },
+          "summary": {
+            "type": "string",
+          },
+          "title": {
+            "type": "string",
+          },
+          "updatedAt": {
+            "type": "string",
+          },
+        },
+        "required": [
+          "id",
+          "slug",
+          "title",
+          "summary",
+          "coverUrl",
+          "experienceId",
+          "publishedAt",
+          "updatedAt",
+          "metaVersion",
+          "bodyVersion",
         ],
         "type": "object",
       },
@@ -473,6 +843,198 @@ exports[`GET /api/openapi.json > serves the document generated from the contract
           "repoUrl",
           "tags",
           "updatedAt",
+        ],
+        "type": "object",
+      },
+      "SaveCaseStudyBody": {
+        "additionalProperties": false,
+        "properties": {
+          "body": {
+            "additionalProperties": false,
+            "properties": {
+              "blocks": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "fields": {
+                      "additionalProperties": {
+                        "type": "string",
+                      },
+                      "propertyNames": {
+                        "minLength": 1,
+                        "type": "string",
+                      },
+                      "type": "object",
+                    },
+                    "id": {
+                      "pattern": "^[A-Za-z0-9_-]{1,64}$",
+                      "type": "string",
+                    },
+                    "marks": {
+                      "additionalProperties": {
+                        "items": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "color": {
+                              "type": "string",
+                            },
+                            "from": {
+                              "type": "number",
+                            },
+                            "href": {
+                              "type": "string",
+                            },
+                            "to": {
+                              "type": "number",
+                            },
+                            "type": {
+                              "minLength": 1,
+                              "type": "string",
+                            },
+                          },
+                          "required": [
+                            "type",
+                            "from",
+                            "to",
+                          ],
+                          "type": "object",
+                        },
+                        "maxItems": 500,
+                        "type": "array",
+                      },
+                      "propertyNames": {
+                        "minLength": 1,
+                        "type": "string",
+                      },
+                      "type": "object",
+                    },
+                    "props": {},
+                    "slots": {
+                      "additionalProperties": {
+                        "items": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "fields": {
+                              "additionalProperties": {
+                                "type": "string",
+                              },
+                              "propertyNames": {
+                                "minLength": 1,
+                                "type": "string",
+                              },
+                              "type": "object",
+                            },
+                            "id": {
+                              "pattern": "^[A-Za-z0-9_-]{1,64}$",
+                              "type": "string",
+                            },
+                            "marks": {
+                              "additionalProperties": {
+                                "items": {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "color": {
+                                      "type": "string",
+                                    },
+                                    "from": {
+                                      "type": "number",
+                                    },
+                                    "href": {
+                                      "type": "string",
+                                    },
+                                    "to": {
+                                      "type": "number",
+                                    },
+                                    "type": {
+                                      "minLength": 1,
+                                      "type": "string",
+                                    },
+                                  },
+                                  "required": [
+                                    "type",
+                                    "from",
+                                    "to",
+                                  ],
+                                  "type": "object",
+                                },
+                                "maxItems": 500,
+                                "type": "array",
+                              },
+                              "propertyNames": {
+                                "minLength": 1,
+                                "type": "string",
+                              },
+                              "type": "object",
+                            },
+                            "props": {},
+                            "type": {
+                              "minLength": 1,
+                              "type": "string",
+                            },
+                          },
+                          "required": [
+                            "id",
+                            "type",
+                            "props",
+                            "fields",
+                          ],
+                          "type": "object",
+                        },
+                        "type": "array",
+                      },
+                      "propertyNames": {
+                        "minLength": 1,
+                        "type": "string",
+                      },
+                      "type": "object",
+                    },
+                    "type": {
+                      "minLength": 1,
+                      "type": "string",
+                    },
+                  },
+                  "required": [
+                    "id",
+                    "type",
+                    "props",
+                    "fields",
+                  ],
+                  "type": "object",
+                },
+                "type": "array",
+              },
+              "format": {
+                "minimum": 1,
+                "type": "integer",
+              },
+            },
+            "required": [
+              "format",
+              "blocks",
+            ],
+            "type": "object",
+          },
+          "bodyVersion": {
+            "description": "The body version read with the case study, sent back unchanged",
+            "format": "uuid",
+            "type": "string",
+          },
+        },
+        "required": [
+          "body",
+          "bodyVersion",
+        ],
+        "type": "object",
+      },
+      "SavedCaseStudyBody": {
+        "additionalProperties": false,
+        "properties": {
+          "bodyVersion": {
+            "type": "string",
+          },
+        },
+        "required": [
+          "bodyVersion",
         ],
         "type": "object",
       },
@@ -729,6 +1291,52 @@ exports[`GET /api/openapi.json > serves the document generated from the contract
         ],
         "type": "object",
       },
+      "UpdateCaseStudy": {
+        "additionalProperties": false,
+        "properties": {
+          "experienceId": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string",
+              },
+              {
+                "type": "null",
+              },
+            ],
+          },
+          "metaVersion": {
+            "description": "The metadata version read with the case study, sent back unchanged",
+            "format": "uuid",
+            "type": "string",
+          },
+          "published": {
+            "type": "boolean",
+          },
+          "slug": {
+            "description": "Lower-case letters and digits in hyphen-separated groups, at most 64 characters",
+            "type": "string",
+          },
+          "summary": {
+            "maxLength": 300,
+            "type": "string",
+          },
+          "title": {
+            "maxLength": 160,
+            "minLength": 1,
+            "type": "string",
+          },
+        },
+        "required": [
+          "slug",
+          "title",
+          "summary",
+          "experienceId",
+          "published",
+          "metaVersion",
+        ],
+        "type": "object",
+      },
       "UpdateExperience": {
         "additionalProperties": false,
         "properties": {
@@ -957,6 +1565,525 @@ exports[`GET /api/openapi.json > serves the document generated from the contract
               },
             },
             "description": "Unauthorized",
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody",
+                },
+              },
+            },
+            "description": "Internal error",
+          },
+        },
+      },
+    },
+    "/api/v1/me/case-studies": {
+      "get": {
+        "operationId": "getApiV1MeCaseStudies",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/OwnerCaseStudyCard",
+                  },
+                  "type": "array",
+                },
+              },
+            },
+            "description": "OK",
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody",
+                },
+              },
+            },
+            "description": "Unauthorized",
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody",
+                },
+              },
+            },
+            "description": "Not found",
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody",
+                },
+              },
+            },
+            "description": "Internal error",
+          },
+        },
+      },
+      "post": {
+        "operationId": "postApiV1MeCaseStudies",
+        "parameters": [
+          {
+            "description": "A new uuid per form; sending it again answers the item it created",
+            "in": "header",
+            "name": "idempotency-key",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string",
+            },
+          },
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewCaseStudy",
+              },
+            },
+          },
+          "required": true,
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnerCaseStudy",
+                },
+              },
+            },
+            "description": "Created",
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody",
+                },
+              },
+            },
+            "description": "Bad request",
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody",
+                },
+              },
+            },
+            "description": "Unauthorized",
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody",
+                },
+              },
+            },
+            "description": "Not found",
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody",
+                },
+              },
+            },
+            "description": "Conflict",
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody",
+                },
+              },
+            },
+            "description": "Payload too large",
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody",
+                },
+              },
+            },
+            "description": "Internal error",
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody",
+                },
+              },
+            },
+            "description": "Service unavailable",
+          },
+        },
+      },
+    },
+    "/api/v1/me/case-studies/{id}": {
+      "delete": {
+        "operationId": "deleteApiV1MeCaseStudiesById",
+        "parameters": [
+          {
+            "description": "The id of one of your items",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string",
+            },
+          },
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeleteCaseStudy",
+              },
+            },
+          },
+          "required": true,
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Deleted",
+                },
+              },
+            },
+            "description": "OK",
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody",
+                },
+              },
+            },
+            "description": "Bad request",
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody",
+                },
+              },
+            },
+            "description": "Unauthorized",
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody",
+                },
+              },
+            },
+            "description": "Not found",
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody",
+                },
+              },
+            },
+            "description": "Conflict",
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody",
+                },
+              },
+            },
+            "description": "Payload too large",
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody",
+                },
+              },
+            },
+            "description": "Internal error",
+          },
+        },
+      },
+      "get": {
+        "operationId": "getApiV1MeCaseStudiesById",
+        "parameters": [
+          {
+            "description": "The id of one of your items",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string",
+            },
+          },
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnerCaseStudy",
+                },
+              },
+            },
+            "description": "OK",
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody",
+                },
+              },
+            },
+            "description": "Unauthorized",
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody",
+                },
+              },
+            },
+            "description": "Not found",
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody",
+                },
+              },
+            },
+            "description": "Internal error",
+          },
+        },
+      },
+      "put": {
+        "operationId": "putApiV1MeCaseStudiesById",
+        "parameters": [
+          {
+            "description": "The id of one of your items",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string",
+            },
+          },
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCaseStudy",
+              },
+            },
+          },
+          "required": true,
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnerCaseStudyCard",
+                },
+              },
+            },
+            "description": "OK",
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody",
+                },
+              },
+            },
+            "description": "Bad request",
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody",
+                },
+              },
+            },
+            "description": "Unauthorized",
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody",
+                },
+              },
+            },
+            "description": "Not found",
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody",
+                },
+              },
+            },
+            "description": "Conflict",
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody",
+                },
+              },
+            },
+            "description": "Payload too large",
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody",
+                },
+              },
+            },
+            "description": "Internal error",
+          },
+        },
+      },
+    },
+    "/api/v1/me/case-studies/{id}/body": {
+      "put": {
+        "operationId": "putApiV1MeCaseStudiesByIdBody",
+        "parameters": [
+          {
+            "description": "The id of one of your items",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string",
+            },
+          },
+          {
+            "description": "A new uuid per save; sending it again answers the save it made",
+            "in": "header",
+            "name": "idempotency-key",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string",
+            },
+          },
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveCaseStudyBody",
+              },
+            },
+          },
+          "required": true,
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedCaseStudyBody",
+                },
+              },
+            },
+            "description": "OK",
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody",
+                },
+              },
+            },
+            "description": "Bad request",
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody",
+                },
+              },
+            },
+            "description": "Unauthorized",
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody",
+                },
+              },
+            },
+            "description": "Not found",
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody",
+                },
+              },
+            },
+            "description": "Conflict",
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody",
+                },
+              },
+            },
+            "description": "Payload too large",
           },
           "500": {
             "content": {

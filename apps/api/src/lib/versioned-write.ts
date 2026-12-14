@@ -46,16 +46,26 @@ export async function insertCapped<Row>(
   return row ?? 'taken';
 }
 
-export async function updateVersioned<Row>(
+export async function updateMatching<Row>(
+  tx: TenantTransaction,
+  table: PgTable,
+  key: SQL,
+  version: SQL,
+  update: (where: SQL | undefined) => Promise<Row[]>,
+): Promise<Row | 404 | 409> {
+  const [row] = await update(and(key, version));
+  if (row !== undefined) return row;
+  return (await tx.$count(table, key)) === 0 ? 404 : 409;
+}
+
+export function updateVersioned<Row>(
   tx: TenantTransaction,
   table: Versioned,
   key: SQL,
   updatedAt: string,
   update: (where: SQL | undefined) => Promise<Row[]>,
 ): Promise<Row | 404 | 409> {
-  const [row] = await update(and(key, eq(table.updatedAt, updatedAt)));
-  if (row !== undefined) return row;
-  return (await tx.$count(table, key)) === 0 ? 404 : 409;
+  return updateMatching(tx, table, key, eq(table.updatedAt, updatedAt), update);
 }
 
 export function deleteVersioned(

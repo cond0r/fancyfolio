@@ -160,7 +160,9 @@ for (const width of [1280, 390]) {
       expect(inner.y - outer.y).toBeGreaterThan(2);
     });
 
-    test('a gutter press selects no block and keeps the focus', async ({ page }) => {
+    test('a gutter press selects no block and keeps the focus', { tag: '@engine' }, async ({
+      page,
+    }) => {
       await open(page);
       await fields(page).nth(1).click();
       const metric = await boxOf(page.locator('[data-ff-editor] figure'));
@@ -208,9 +210,9 @@ for (const width of [1280, 390]) {
       expect(Math.abs((await boxOf(handle(page))).y - card.y - padding)).toBeLessThan(1);
     });
 
-    test("a pointer heading for a tall block's chrome keeps it until it rests", async ({
-      page,
-    }) => {
+    test("a pointer heading for a tall block's chrome keeps it until it rests", {
+      tag: '@engine',
+    }, async ({ page }) => {
       await open(page);
       const read = await sampler(page, chrome);
       const longestPause = await pauses(page);

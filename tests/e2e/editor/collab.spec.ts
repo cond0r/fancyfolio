@@ -139,9 +139,9 @@ test('a removal in A and typing in B converge; A undoes only its removal', async
   for (const page of [a, b]) await expect(fields(page)).toHaveText(typed);
 });
 
-test('remote typing before the caret leaves it after the same character', async ({
-  peers: { a, b },
-}) => {
+test('remote typing before the caret leaves it after the same character', {
+  tag: '@engine',
+}, async ({ peers: { a, b } }) => {
   await caretAt(b, 2, 3);
   await caretAt(a, 2, 0);
   await a.keyboard.type('AB');
@@ -152,7 +152,9 @@ test('remote typing before the caret leaves it after the same character', async 
   }
 });
 
-test('marks from A reach B; only the author undoes them', async ({ peers: { a, b } }) => {
+test('marks from A reach B; only the author undoes them', { tag: '@engine' }, async ({
+  peers: { a, b },
+}) => {
   const field = (page: Page) => fields(page).nth(2);
   await select(a, 2, 4, 12);
   await a.keyboard.press('ControlOrMeta+b');
@@ -196,9 +198,9 @@ test('an emptied room shows the placeholder; the first character makes one parag
   }
 });
 
-test('B marks the block A edits at A caret, in bold and coloured text too', async ({
-  peers: { a, b },
-}) => {
+test('B marks the block A edits at A caret, in bold and coloured text too', {
+  tag: '@engine',
+}, async ({ peers: { a, b } }) => {
   await select(a, 2, 4, 12);
   await a.keyboard.press('ControlOrMeta+b');
   await select(a, 2, 18, 22);
@@ -216,9 +218,9 @@ test('B marks the block A edits at A caret, in bold and coloured text too', asyn
   await expect(blockOf(fields(b).nth(2))).toHaveAttribute('data-present', '');
 });
 
-test('remote typing and presence keep B chrome hidden, its toolbar and its renders', async ({
-  peers: { a, b },
-}) => {
+test('remote typing and presence keep B chrome hidden, its toolbar and its renders', {
+  tag: '@engine',
+}, async ({ peers: { a, b } }) => {
   await select(b, 4, 6, 11);
   await expect(toolbar(b)).toBeVisible();
   const line = await boxOf(fields(b).nth(4));

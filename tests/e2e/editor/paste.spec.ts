@@ -2,7 +2,9 @@ import { expect, type Page, test } from '@playwright/test';
 
 const fields = (page: Page) => page.locator('[data-ff-editor] [data-field]');
 
-test('pasted markdown splits the paragraph into blocks and ignores text/html', async ({ page }) => {
+test('pasted markdown splits the paragraph into blocks and ignores text/html', {
+  tag: '@engine',
+}, async ({ page }) => {
   await page.goto('/');
   await expect(fields(page)).toHaveCount(9);
   await page.waitForLoadState('networkidle');

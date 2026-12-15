@@ -45,7 +45,9 @@ async function dragAcross(page: Page, from: number, to: number) {
   await page.mouse.up();
 }
 
-test('one handle follows the pointer into a callout and deletes a child', async ({ page }) => {
+test('one handle follows the pointer into a callout and deletes a child', {
+  tag: '@engine',
+}, async ({ page }) => {
   await open(page);
   await caretAt(page, 7, 0);
   await page.keyboard.press('End');
@@ -74,7 +76,9 @@ test('one handle follows the pointer into a callout and deletes a child', async 
   await expect(callout(page)).toBeFocused();
 });
 
-test('hovering, arrows, a drag selection and the menu commit no block', async ({ page }) => {
+test('hovering, arrows, a drag selection and the menu commit no block', { tag: '@engine' }, async ({
+  page,
+}) => {
   await open(page);
   const commits = page.getByTestId('commits');
   await caretAt(page, 1, 0);
@@ -93,9 +97,9 @@ test('hovering, arrows, a drag selection and the menu commit no block', async ({
   expect(await commits.textContent()).toBe('');
 });
 
-test('Ctrl+/ opens the menu on its first item; Escape returns the caret; Delete and undo', async ({
-  page,
-}) => {
+test('Ctrl+/ opens the menu on its first item; Escape returns the caret; Delete and undo', {
+  tag: '@engine',
+}, async ({ page }) => {
   await open(page);
   await fields(page).nth(1).click();
   await page.keyboard.press('Tab');
@@ -118,9 +122,9 @@ test('Ctrl+/ opens the menu on its first item; Escape returns the caret; Delete 
   await expect(fields(page).nth(2)).toHaveText('ItsX checkout took nine steps.');
 });
 
-test('Ctrl+/ opens the menu of the caret block before selectionchange reaches the store', async ({
-  page,
-}) => {
+test('Ctrl+/ opens the menu of the caret block before selectionchange reaches the store', {
+  tag: '@engine',
+}, async ({ page }) => {
   await open(page);
   await page.evaluate(() => {
     const field = document.querySelectorAll<HTMLElement>('[data-ff-editor] [data-field]')[7];
@@ -134,9 +138,9 @@ test('Ctrl+/ opens the menu of the caret block before selectionchange reaches th
   await expect(handle(page)).toHaveAccessibleName('Text options, 1 of 1 in Callout');
 });
 
-test('a menu whose toggle fires after the focus left the editor keeps the focus out', async ({
-  page,
-}) => {
+test('a menu whose toggle fires after the focus left the editor keeps the focus out', {
+  tag: '@engine',
+}, async ({ page }) => {
   await open(page);
   await menuOf(page, 8, plus(page));
   await action(page, 'Bulleted list').evaluate((item) => {
@@ -170,7 +174,9 @@ test('a block selection is outlined, keeps the callout border and is announced',
   await expect(page.locator('[data-ff-live]')).toHaveText('2 blocks selected');
 });
 
-test('Ctrl+Z and Ctrl+S in the open menu leave the text and the focus', async ({ page }) => {
+test('Ctrl+Z and Ctrl+S in the open menu leave the text and the focus', { tag: '@engine' }, async ({
+  page,
+}) => {
   await open(page);
   const field = fields(page).nth(4);
   await caretAt(page, 4, 0);
@@ -195,9 +201,9 @@ for (const [name, close] of [
   ['Escape', (page: Page) => page.keyboard.press('Escape')],
   ['a click outside the menu', (page: Page) => page.mouse.click(5, 5)],
 ] as const) {
-  test(`${name} after a pointer-opened menu puts the caret back at its offset`, async ({
-    page,
-  }) => {
+  test(`${name} after a pointer-opened menu puts the caret back at its offset`, {
+    tag: '@engine',
+  }, async ({ page }) => {
     await open(page);
     await caretAt(page, 2, 5);
     await handle(page).click();
@@ -246,9 +252,9 @@ test('Move down and up restore the order; Move up stops at the top, leaves a cal
   await expect(fields(page).nth(7)).toHaveText(texts[7] ?? '');
 });
 
-test('Turn into keeps the text, refuses a metric for text and fills a new callout', async ({
-  page,
-}) => {
+test('Turn into keeps the text, refuses a metric for text and fills a new callout', {
+  tag: '@engine',
+}, async ({ page }) => {
   await open(page);
   await menuOf(page, 1);
   await expect(kind(page, 'Text')).toHaveAttribute('aria-checked', 'true');
@@ -268,9 +274,9 @@ test('Turn into keeps the text, refuses a metric for text and fills a new callou
   await expect(fill).toHaveText('x');
 });
 
-test('"+" inserts an empty metric below, the caret and its placeholder in the value', async ({
-  page,
-}) => {
+test('"+" inserts an empty metric below, the caret and its placeholder in the value', {
+  tag: '@engine',
+}, async ({ page }) => {
   await open(page);
   await menuOf(page, 7, plus(page));
   await expect(action(page, 'Callout')).toHaveAttribute('aria-disabled', 'true');
@@ -287,7 +293,9 @@ test('"+" inserts an empty metric below, the caret and its placeholder in the va
   await expect.poll(placeholder).toBe('none');
 });
 
-test('an empty paragraph hints at / only while it holds the caret', async ({ page }) => {
+test('an empty paragraph hints at / only while it holds the caret', { tag: '@engine' }, async ({
+  page,
+}) => {
   await open(page);
   await caretAt(page, 2, 0);
   await page.keyboard.press('End');
@@ -351,7 +359,9 @@ for (const colorScheme of ['light', 'dark'] as const) {
 test.describe('on a 375 px touch screen', () => {
   test.use({ viewport: { width: 375, height: 640 }, hasTouch: true });
 
-  test('a tapped field shows its handle; the menu fits and follows a scroll', async ({ page }) => {
+  test('a tapped field shows its handle; the menu fits and follows a scroll', {
+    tag: '@engine',
+  }, async ({ page }) => {
     await open(page);
     const field = fields(page).nth(1);
     await field.tap();

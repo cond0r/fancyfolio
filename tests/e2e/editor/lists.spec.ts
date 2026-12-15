@@ -62,7 +62,9 @@ for (const width of [1280, 390]) {
       await savedTail(page, '1. Plan\n   1. Ship\n2. Test\n\n- Done\n');
     });
 
-    test('Tab where the depth cannot change keeps the focus order', async ({ page }) => {
+    test('Tab where the depth cannot change keeps the focus order', { tag: '@engine' }, async ({
+      page,
+    }) => {
       await open(page);
       await insertBelow(page, 8, 'Bulleted list');
       await page.keyboard.type('One');

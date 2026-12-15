@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
@@ -6,6 +6,9 @@ const workflow = readFileSync(
   join(import.meta.dirname, '..', '..', '.github', 'workflows', 'ci.yml'),
   'utf8',
 );
+const dir = join(import.meta.dirname, '..', '..', '.github', 'workflows');
+const workflows = readdirSync(dir).map((name) => readFileSync(join(dir, name), 'utf8'));
+const allWorkflows = workflows.join('\n');
 const lockfile = readFileSync(join(import.meta.dirname, '..', '..', 'pnpm-lock.yaml'), 'utf8');
 const checkStart = workflow.indexOf('\n  check:\n');
 const e2eStart = workflow.indexOf('\n  e2e:\n');
@@ -13,17 +16,17 @@ const bunStart = workflow.indexOf('\n  bun:\n');
 const checkJob = workflow.slice(checkStart, e2eStart);
 const e2eJob = workflow.slice(e2eStart, bunStart);
 const bunJob = workflow.slice(bunStart);
-const steps = workflow.split(/\n {6}- /);
+const steps = workflows.flatMap((text) => text.split(/\n {6}- /));
 
-describe('the CI workflow', () => {
+describe('the CI workflows', () => {
   it('runs on pull requests and pushes to main with a read-only token', () => {
     expect(workflow).toMatch(/^on:\n {2}pull_request:\n {2}push:\n {4}branches: \[main\]\n\n/m);
-    expect(workflow).toMatch(/^permissions:\n {2}contents: read\n\n/m);
-    expect(workflow.match(/^\s*permissions:/gm)).toHaveLength(1);
+    for (const text of workflows) expect(text).toMatch(/^permissions:\n {2}contents: read\n\n/m);
+    for (const text of workflows) expect(text.match(/^\s*permissions:/gm)).toHaveLength(1);
   });
 
   it('never runs on pull_request_target or workflow_run', () => {
-    expect(workflow).not.toMatch(/pull_request_target|workflow_run/);
+    expect(allWorkflows).not.toMatch(/pull_request_target|workflow_run/);
   });
 
   it('keeps the token out of every checkout', () => {
@@ -39,7 +42,7 @@ describe('the CI workflow', () => {
   });
 
   it('pins every action to a full commit SHA', () => {
-    const refs = [...workflow.matchAll(/^\s*(?:-\s+)?uses:\s*(\S+)/gm)].map((match) => match[1]);
+    const refs = [...allWorkflows.matchAll(/^\s*(?:-\s+)?uses:\s*(\S+)/gm)].map((m) => m[1]);
     expect(refs.length).toBeGreaterThanOrEqual(10);
     for (const ref of refs) expect(ref).toMatch(/^[\w.-]+\/[\w.-]+@[0-9a-f]{40}$/);
   });

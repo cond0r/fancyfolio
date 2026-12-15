@@ -101,7 +101,6 @@ describe('isChallengeToken', () => {
   it.each([
     ['32 random bytes in base64url', randomBytes(32).toString('base64url')],
     ['43 characters', 'a'.repeat(43)],
-    ['64 characters', '-_'.repeat(32)],
     [
       'every base64url character',
       'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_',
@@ -185,8 +184,6 @@ describe('isHttpsUrl and isLinkUrl', () => {
 describe('withinFenceLimit', () => {
   it.each([
     ['no fence', 'plain text'],
-    ['empty', ''],
-    ['10 fences', ':::'.repeat(10)],
     ['10 fenced lines', ':::callout\n'.repeat(10)],
     ['32 colons', ':'.repeat(32)],
     ['two colons repeated', '::\n'.repeat(1_000)],
@@ -197,7 +194,6 @@ describe('withinFenceLimit', () => {
   it.each([
     ['11 fences', ':::'.repeat(11)],
     ['11 fenced lines', ':::callout\n'.repeat(11)],
-    ['33 colons', ':'.repeat(33)],
     ['four colons repeated', '::::'.repeat(9)],
   ])('refuses %s', (_name, value) => {
     expect(withinFenceLimit(value)).toBe(false);

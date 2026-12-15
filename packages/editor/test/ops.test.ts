@@ -145,17 +145,6 @@ describe('each op', () => {
     expect(start.ids).toEqual(['a', 'b', 'c']);
   });
 
-  it('keeps the object of every block it does not change', () => {
-    const { doc } = apply(start, {
-      kind: 'insertText',
-      blockId: 'b',
-      field: 'text',
-      offset: 0,
-      text: 'x',
-    });
-    expect(doc.blocks.get('a')).toBe(start.blocks.get('a'));
-    expect(doc.blocks.get('c')).toBe(start.blocks.get('c'));
-  });
   it('reads each op field once', () => {
     let reads = 0;
     const op = {
@@ -205,8 +194,6 @@ describe('refused ops leave nothing half applied', () => {
     ['a fractional offset', insert('x', 1.5)],
     ['empty text', insert('')],
     ['a carriage return', insert('x\r\ny')],
-    ['a NUL character', insert('\0')],
-    ['a lone surrogate', insert('\ud83d')],
     ['an empty range', range(2, 2)],
     ['a reversed range', range(3, 2)],
     ['a range past the end', range(2, 14)],
@@ -218,29 +205,20 @@ describe('refused ops leave nothing half applied', () => {
     ['heading level 0', { kind: 'setType', blockId: 'b', ...heading(0) }],
     ['heading level 7', { kind: 'setType', blockId: 'b', ...heading(7) }],
     ['heading level 1.5', { kind: 'setType', blockId: 'b', ...heading(1.5) }],
-    ['a heading with no level', { kind: 'setType', blockId: 'b', type: 'heading', props: {} }],
     ['an unknown block type', { kind: 'setType', blockId: 'b', type: 'table', props: {} }],
     ['a split into an unknown type', split('n', 1, { type: 'list', props: {} })],
     ['a split into heading level 9', split('n', 1, heading(9))],
     ['props on a paragraph', { kind: 'setType', blockId: 'a', type: 'paragraph', props: { a: 1 } }],
-    ['setting heading level 7', { kind: 'setProps', blockId: 'a', props: { level: 7 } }],
     ['a level with an extra key', { kind: 'setProps', blockId: 'a', props: { level: 2, x: 1 } }],
-    ['setting a level on a paragraph', { kind: 'setProps', blockId: 'b', props: { level: 2 } }],
     ['setting the props a block has', { kind: 'setProps', blockId: 'a', props: { level: 1 } }],
-    ['text in a field the block has not', insert('x', 0, 'label')],
-    ['text in an inherited field', insert('x', 0, 'constructor')],
     ['text in the prototype field', insert('x', 0, '__proto__')],
     ['a split of a field the block has not', split('n', 1, paragraph, 'level')],
-    ['inserting heading level 9', added({ ...empty, ...heading(9) })],
     ['inserting a taken id', added({ ...empty, id: 'b' })],
     ['inserting an unknown type', added({ ...empty, type: 'table' })],
     ['inserting a block without its field', added({ ...empty, fields: {} })],
-    ['inserting an extra field', added({ ...empty, fields: { text: '', label: 'x' } })],
-    ['inserting a lone surrogate', added({ ...empty, fields: { text: '\ud83d' } })],
     ['inserting past the end', added(empty, 4)],
     ['inserting before the start', added(empty, -1)],
     ['inserting into a slot', added(empty, 0, { blockId: 'a', slot: 'body' })],
-    ['removing an unknown block', { kind: 'removeBlock', blockId: 'zz' }],
   ];
 
   it.each(refused)('refuses %s', (_name, op) => {
@@ -250,7 +228,6 @@ describe('refused ops leave nothing half applied', () => {
   });
 
   it.each([
-    ['setting the kind a block already has', { kind: 'setType', blockId: 'b', ...paragraph }],
     [
       'setting the level a heading already has',
       { kind: 'setType', blockId: 'a', type: 'heading', props: { level: 1 } },

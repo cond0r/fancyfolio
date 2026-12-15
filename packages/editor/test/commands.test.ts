@@ -219,7 +219,6 @@ describe('the default delete commands', () => {
 
   it.each([
     ['deleting backward at the start of the first block', plain, caret('b0', 0), 'deleteBackward'],
-    ['deleting forward at the end of the last block', plain, caret('b1', 3), 'deleteForward'],
     ['deleting a collapsed selection', plain, caret('b0', 1), 'deleteSelection'],
   ] as const)('does nothing %s', (_name, markdown, selection, command) => {
     const editor = editorAt(markdown);

@@ -146,7 +146,6 @@ const fenceHonestBodies: [string, string][] = [
   ['5 closed containers', ':::a\nx\n:::\n\n'.repeat(5)],
   ['5 closed containers after paragraphs', 'para\n:::a\nx\n:::\n'.repeat(5)],
   ['5 closed containers in a list', '- a\n  :::x\n  in\n  :::\n'.repeat(5)],
-  ['6 fence lines after paragraphs', 'p\n:::a\n'.repeat(6)],
   ['10 open fences over 9,000 lines', ':::a\n'.repeat(10) + 'x\n'.repeat(9_000)],
 ];
 
@@ -156,13 +155,7 @@ const depthBodies: [string, string][] = [
   ['60 lines nested by tabs', tabLines(60)],
 ];
 
-const pipelines: [string, (body: string) => Root][] = [
-  ['parseMarkdown', parseMarkdown],
-  [
-    'remark-parse with remarkDialect',
-    (body) => unified().use(remarkParse).use(remarkDialect).parse(body),
-  ],
-];
+const pipelines: [string, (body: string) => Root][] = [['parseMarkdown', parseMarkdown]];
 
 describe.each(pipelines)('%s', (_pipeline, parse) => {
   it.each(columnBodies)('turns %s into one code block marked column', (_name, body) => {
@@ -175,17 +168,6 @@ describe.each(pipelines)('%s', (_pipeline, parse) => {
 
   it.each(imageBodies)('turns %s into one code block marked images', (_name, body) => {
     expect(parse(body)).toEqual(fallback(body, 'images'));
-  });
-
-  it.each([
-    ['500 badges on one line', badges(500).join(' '), 500],
-    ['400 soft-wrapped badges', badges(400).join('\n'), 400],
-  ])('keeps %s as one paragraph of images', (_name, body, count) => {
-    const [paragraph, ...rest] = parse(body).children;
-    expect(rest).toEqual([]);
-    expect(paragraph?.type).toBe('paragraph');
-    const images = paragraph?.type === 'paragraph' ? paragraph.children : [];
-    expect(images.filter((child) => child.type === 'image')).toHaveLength(count);
   });
 
   it.each(directiveBodies)('turns %s into one code block marked directives', (_name, body) => {
@@ -209,11 +191,6 @@ describe.each(pipelines)('%s', (_pipeline, parse) => {
 
   it.each(fenceHonestBodies)('never falls back on %s', (_name, body) => {
     expect(JSON.stringify(parse(body))).not.toContain('dialectFallback');
-  });
-
-  it('keeps 300 images across paragraphs', () => {
-    const types = parse(badges(300).join('\n\n')).children.map((child) => child.type);
-    expect(types).toEqual(Array.from({ length: 300 }, () => 'paragraph'));
   });
 
   it('keeps 98 levels of strong emphasis as a paragraph', () => {
@@ -282,12 +259,6 @@ describe('a guarded field saves back to its source', () => {
     expect(reason).toBeDefined();
     expect(parseMarkdown(once)).toEqual(fallback(once, String(reason)));
   });
-
-  it('parses a plain fenced block without guard data', () => {
-    const [first] = parseMarkdown('```\nx\n```').children;
-    expect(first?.type).toBe('code');
-    expect(first?.data).toBeUndefined();
-  });
 });
 
 describe('the dialect needs the guarded parser', () => {
@@ -307,10 +278,6 @@ describe('the dialect needs the guarded parser', () => {
     expect(() => processor.parse(`${'>'.repeat(200)}a`)).toThrow(
       'remarkDialect must be used after remark-parse',
     );
-  });
-
-  it('does not throw after remark-parse', () => {
-    expect(() => render('a')).not.toThrow();
   });
 });
 

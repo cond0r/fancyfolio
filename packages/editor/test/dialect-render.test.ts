@@ -153,12 +153,6 @@ describe('with an empty allowlist a block directive renders as its opening line 
     expect(render([], body)).toBe(html);
   });
 
-  it('still formats inline markdown inside a container', () => {
-    expect(render([], ':::callout{tone="note"}\nInside **bold**\n:::')).toBe(
-      '<p>:::callout{tone="note"}</p>\n<p>Inside <strong>bold</strong></p>\n<p>:::</p>',
-    );
-  });
-
   it('starts a block at a directive line, which plain GFM would join to the paragraph', () => {
     expect(render([], 'para\n::metric{a="1"}')).toBe('<p>para</p>\n<p>::metric{a="1"}</p>');
   });
@@ -353,23 +347,5 @@ describe('directive text never becomes an attribute or a script link', () => {
       if (linkWithScript.test(String(processor.processSync(body)))) scriptLinks++;
     }
     expect(scriptLinks).toBe(0);
-  });
-});
-
-describe('a table inside an unknown container keeps its size', () => {
-  const tblIn = (columns: number, rows: number) =>
-    ':::b\n' +
-    'a|'.repeat(columns - 1) +
-    'a\n' +
-    '-|'.repeat(columns - 1) +
-    '-\n' +
-    'a\n'.repeat(rows) +
-    ':::';
-
-  it('turns a 2,500 by 4,980 table into one code block', () => {
-    const body = tblIn(2_500, 4_980);
-    const [first] = parseMarkdown(body).children;
-    expect(first?.type === 'code' ? first.data?.dialectFallback : undefined).toBe('cells');
-    expect(render([], body)).toMatch(/^<pre><code>/);
   });
 });

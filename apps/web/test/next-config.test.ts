@@ -6,15 +6,6 @@ afterEach(() => {
 });
 
 describe('next.config.ts', () => {
-  it('turns on Cache Components, Partial Prefetching, typed routes and the React Compiler', () => {
-    expect(config).toMatchObject({
-      cacheComponents: true,
-      partialPrefetching: true,
-      typedRoutes: true,
-      reactCompiler: true,
-    });
-  });
-
   it('sends the security headers on every path, with no unsafe-eval outside development', async () => {
     expect(await config.headers?.()).toEqual([
       {

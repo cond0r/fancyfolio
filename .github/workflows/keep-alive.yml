@@ -10,7 +10,9 @@ permissions:
 
 jobs:
   ping:
+    if: github.repository == 'cond0r/fancyfolio'
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     environment: keep-alive
     env:
       DATABASE_URL: ${{ secrets.DATABASE_URL }}

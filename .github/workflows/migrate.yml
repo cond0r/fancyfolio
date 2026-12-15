@@ -16,7 +16,9 @@ concurrency:
 
 jobs:
   migrate:
+    if: github.repository == 'cond0r/fancyfolio'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     environment: production-db
     env:
       DATABASE_URL: ${{ secrets.OWNER_DATABASE_URL }}

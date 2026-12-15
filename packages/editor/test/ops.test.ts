@@ -6,6 +6,7 @@ import type { AnyComponent, Block, Doc, Mark, Op, Registry } from '../src/core/t
 import {
   answeringLater,
   docProblems,
+  eachSeed,
   kinds,
   marked,
   markedKinds,
@@ -13,7 +14,6 @@ import {
   randomOp,
   safeHref,
   seeded,
-  seeds,
   snapshot,
 } from './generate.ts';
 
@@ -577,34 +577,35 @@ describe('marks', () => {
 });
 
 describe('random op sequences', () => {
-  it.each(seeds)('keep every invariant and invert exactly (seed %i)', (seed) => {
-    const random = seeded(seed);
-    let next = 0;
-    let doc = start;
-    for (let step = 0; step < 300; step += 1) {
-      const op = randomOp(doc, random, () => `n${next++}`, markedKinds, true);
-      const where = `seed ${seed} step ${step} ${JSON.stringify(op)}`;
-      const { doc: after, inverse } = apply(doc, op, linking);
-      expect(docProblems(after), where).toEqual([]);
-      const back = apply(after, inverse, linking).doc;
-      expect(back.ids, where).toEqual(doc.ids);
-      expect(blocks(back), where).toEqual(blocks(doc));
-      const removed = doc.ids.filter((id) => !after.blocks.has(id));
-      const added = after.ids.filter((id) => !doc.blocks.has(id));
-      const dropped = op.kind === 'mergeBlocks' || op.kind === 'removeBlock';
-      expect(removed, where).toEqual(dropped ? [op.blockId] : []);
-      expect(added, where).toEqual(
-        op.kind === 'splitBlock' ? [op.newId] : op.kind === 'insertBlock' ? [op.block.id] : [],
-      );
-      const touched = 'blockId' in op ? op.blockId : undefined;
-      for (const id of after.ids) {
-        if (id !== touched && !added.includes(id) && op.kind !== 'mergeBlocks') {
-          expect(after.blocks.get(id), where).toBe(doc.blocks.get(id));
+  it('keep every invariant and invert exactly', () =>
+    eachSeed((seed) => {
+      const random = seeded(seed);
+      let next = 0;
+      let doc = start;
+      for (let step = 0; step < 300; step += 1) {
+        const op = randomOp(doc, random, () => `n${next++}`, markedKinds, true);
+        const where = `step ${step} ${JSON.stringify(op)}`;
+        const { doc: after, inverse } = apply(doc, op, linking);
+        expect(docProblems(after), where).toEqual([]);
+        const back = apply(after, inverse, linking).doc;
+        expect(back.ids, where).toEqual(doc.ids);
+        expect(blocks(back), where).toEqual(blocks(doc));
+        const removed = doc.ids.filter((id) => !after.blocks.has(id));
+        const added = after.ids.filter((id) => !doc.blocks.has(id));
+        const dropped = op.kind === 'mergeBlocks' || op.kind === 'removeBlock';
+        expect(removed, where).toEqual(dropped ? [op.blockId] : []);
+        expect(added, where).toEqual(
+          op.kind === 'splitBlock' ? [op.newId] : op.kind === 'insertBlock' ? [op.block.id] : [],
+        );
+        const touched = 'blockId' in op ? op.blockId : undefined;
+        for (const id of after.ids) {
+          if (id !== touched && !added.includes(id) && op.kind !== 'mergeBlocks') {
+            expect(after.blocks.get(id), where).toBe(doc.blocks.get(id));
+          }
         }
+        doc = after;
       }
-      doc = after;
-    }
-  });
+    }));
 });
 
 describe('a position mapped through an op', () => {

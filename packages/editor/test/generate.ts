@@ -85,9 +85,20 @@ export const hostCodecs = {
 
 export const safeHref = (href: string) => href.startsWith('https://');
 
-export const seeds = process.env.EDITOR_SEED
+const seeds = process.env.EDITOR_SEED
   ? [Number(process.env.EDITOR_SEED)]
   : Array.from({ length: 40 }, (_, i) => i + 1);
+
+export async function eachSeed(check: (seed: number) => void | Promise<void>, runs = seeds.length) {
+  for (const seed of seeds.slice(0, runs)) {
+    try {
+      await check(seed);
+    } catch (error) {
+      if (error instanceof Error) error.message = `EDITOR_SEED=${seed}: ${error.message}`;
+      throw error;
+    }
+  }
+}
 
 const pieces = [
   'a',

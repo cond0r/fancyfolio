@@ -15,13 +15,13 @@ import { editorOf } from './editor.ts';
 import {
   callout,
   counter,
+  eachSeed,
   hostCodecs,
   kinds,
   marked,
   randomOp,
   safeHref,
   seeded,
-  seeds,
 } from './generate.ts';
 
 export type Peer = { readonly editor: Editor; deliver(count: number): Promise<void> };
@@ -72,7 +72,7 @@ const docFrom = (markdown: string) =>
     safeHref,
   }).doc();
 
-export function convergence(open: Open, runs = seeds.length) {
+export function convergence(open: Open, runs?: number) {
   async function peers(count: number, source: string | Doc = page) {
     errors.mockClear();
     const session = await open(count, typeof source === 'string' ? docFrom(source) : source);
@@ -108,39 +108,37 @@ export function convergence(open: Open, runs = seeds.length) {
     };
 
     it.each(
-      seeds
-        .slice(0, runs)
-        .flatMap((seed) =>
-          [2, 3].flatMap((count) =>
-            (['plain text', 'marked text'] as const).map((on) => [seed, count, on] as const),
-          ),
-        ),
-    )('converge on the room document (seed %i, %i peers, %s)', async (seed, count, on) => {
-      const variant = variants[on];
-      const random = seeded(seed);
-      const body = Array.from({ length: 2 + random.int(4) }, (_, i) => variant.line(`Line ${i}`));
-      const { all, converged } = await peers(count, body.join('\n\n'));
-      const ids = all.map((_, client) => counter(`c${client}-`));
-      for (let step = 0; step < 60; step += 1) {
-        const client = random.int(count);
-        const { editor, deliver } = all[client];
-        if (random.int(3) === 0) await deliver(random.int(3));
-        else
-          editor.dispatch(
-            randomOp(
-              editor.doc(),
-              random,
-              ids[client],
-              variant.kinds,
-              true,
-              undefined,
-              variant.blank,
-            ),
-          );
-      }
-      const saved = await converged();
-      if (variant.saves) expect(saved.ok).toBe(true);
-    });
+      [2, 3].flatMap((count) =>
+        (['plain text', 'marked text'] as const).map((on) => [count, on] as const),
+      ),
+    )('converge on the room document (%i peers, %s)', (count, on) =>
+      eachSeed(async (seed) => {
+        const variant = variants[on];
+        const random = seeded(seed);
+        const body = Array.from({ length: 2 + random.int(4) }, (_, i) => variant.line(`Line ${i}`));
+        const { all, converged } = await peers(count, body.join('\n\n'));
+        const ids = all.map((_, client) => counter(`c${client}-`));
+        for (let step = 0; step < 60; step += 1) {
+          const client = random.int(count);
+          const { editor, deliver } = all[client];
+          if (random.int(3) === 0) await deliver(random.int(3));
+          else
+            editor.dispatch(
+              randomOp(
+                editor.doc(),
+                random,
+                ids[client],
+                variant.kinds,
+                true,
+                undefined,
+                variant.blank,
+              ),
+            );
+        }
+        const saved = await converged();
+        if (variant.saves) expect(saved.ok).toBe(true);
+      }, runs),
+    );
 
     it.each<[string, Op, readonly Op[], string | readonly string[]]>([
       [

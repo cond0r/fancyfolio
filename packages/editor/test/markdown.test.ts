@@ -14,13 +14,13 @@ import { containerDirective, leafDirective } from '../src/markdown/directive.ts'
 import {
   counter,
   docProblems,
+  eachSeed,
   kinds,
   type Random,
   randomOp,
   randomText,
   safeHref,
   seeded,
-  seeds,
   snapshot,
 } from './generate.ts';
 
@@ -265,16 +265,17 @@ describe('text blocks read back exactly', () => {
     }
   });
 
-  it.each(seeds)('for random text in every block type (seed %i)', (seed) => {
-    const random = seeded(seed);
-    for (let run = 0; run < 100; run += 1) {
-      const kind = random.pick(kinds.filter((each) => each.type !== 'raw'));
-      const text = randomText(random, 8);
-      const doc = docOf([{ ...kind, id: 'p', fields: { text } }]);
-      const where = `seed ${seed} run ${run} ${JSON.stringify({ kind, text })}`;
-      expect(shape(snapshot(loaded(output(doc)))), where).toEqual(shape(snapshot(doc)));
-    }
-  });
+  it('for random text in every block type', () =>
+    eachSeed((seed) => {
+      const random = seeded(seed);
+      for (let run = 0; run < 100; run += 1) {
+        const kind = random.pick(kinds.filter((each) => each.type !== 'raw'));
+        const text = randomText(random, 8);
+        const doc = docOf([{ ...kind, id: 'p', fields: { text } }]);
+        const where = `run ${run} ${JSON.stringify({ kind, text })}`;
+        expect(shape(snapshot(loaded(output(doc)))), where).toEqual(shape(snapshot(doc)));
+      }
+    }));
 });
 
 describe('inline marks', () => {
@@ -338,42 +339,46 @@ describe('inline marks', () => {
     );
   });
 
-  it.each(seeds)('saves random marked text blocks so they reload equal (seed %i)', (seed) => {
-    const random = seeded(seed);
-    const types = ['bold', 'italic', 'strike', 'code', 'link', 'highlight', 'color'] as const;
-    for (let run = 0; run < 100; run += 1) {
-      const kind = random.pick(kinds.filter((each) => each.type !== 'raw'));
-      const text = randomText(random, 8);
-      const offsets = [0];
-      for (const char of text) offsets.push((offsets.at(-1) ?? 0) + char.length);
-      let doc = docOf([{ ...kind, id: 'p', fields: { text } }]);
-      for (let count = random.int(5); count > 0; count -= 1) {
-        const [a, b, mark] = [random.pick(offsets), random.pick(offsets), random.pick(types)];
-        const [from, to] = a < b ? [a, b] : [b, a];
-        if (from === to || (mark === 'code' && text.slice(from, to).includes('\n'))) continue;
-        const href = random.pick(['https://a.test', 'https://b.test/(x) y']);
-        const color = random.pick(['red', 'blue'] as const);
-        const spans = [
-          mark === 'link'
-            ? { from, to, href }
-            : mark === 'color'
-              ? { from, to, color }
-              : { from, to },
-        ];
-        const op: Op = { kind: 'markText', blockId: 'p', field: 'text', mark, from, to, spans };
-        try {
-          doc = apply(doc, op, linking).doc;
-        } catch (error) {
-          if (!(error instanceof RangeError)) throw error;
+  it('saves random marked text blocks so they reload equal', () =>
+    eachSeed((seed) => {
+      const random = seeded(seed);
+      const types = ['bold', 'italic', 'strike', 'code', 'link', 'highlight', 'color'] as const;
+      for (let run = 0; run < 100; run += 1) {
+        const kind = random.pick(kinds.filter((each) => each.type !== 'raw'));
+        const text = randomText(random, 8);
+        const offsets = [0];
+        for (const char of text) offsets.push((offsets.at(-1) ?? 0) + char.length);
+        let doc = docOf([{ ...kind, id: 'p', fields: { text } }]);
+        for (let count = random.int(5); count > 0; count -= 1) {
+          const [a, b, mark] = [random.pick(offsets), random.pick(offsets), random.pick(types)];
+          const [from, to] = a < b ? [a, b] : [b, a];
+          if (from === to || (mark === 'code' && text.slice(from, to).includes('\n'))) continue;
+          const href = random.pick(['https://a.test', 'https://b.test/(x) y']);
+          const color = random.pick(['red', 'blue'] as const);
+          const spans = [
+            mark === 'link'
+              ? { from, to, href }
+              : mark === 'color'
+                ? { from, to, color }
+                : { from, to },
+          ];
+          const op: Op = { kind: 'markText', blockId: 'p', field: 'text', mark, from, to, spans };
+          try {
+            doc = apply(doc, op, linking).doc;
+          } catch (error) {
+            if (!(error instanceof RangeError)) throw error;
+          }
         }
+        const result = toMarkdown(doc, { registry: linking });
+        const where = `run ${run} ${JSON.stringify(snapshot(doc))}`;
+        expect(result.ok, `${where} ${JSON.stringify(result)}`).toBe(true);
+        const reloaded = fromMarkdown(result.ok ? result.markdown : '', {
+          newId,
+          registry: linking,
+        });
+        expect(shape(snapshot(reloaded)), where).toEqual(shape(snapshot(doc)));
       }
-      const result = toMarkdown(doc, { registry: linking });
-      const where = `seed ${seed} run ${run} ${JSON.stringify(snapshot(doc))}`;
-      expect(result.ok, `${where} ${JSON.stringify(result)}`).toBe(true);
-      const reloaded = fromMarkdown(result.ok ? result.markdown : '', { newId, registry: linking });
-      expect(shape(snapshot(reloaded)), where).toEqual(shape(snapshot(doc)));
-    }
-  });
+    }));
 });
 
 describe('a load and save never changes the page', () => {
@@ -437,38 +442,40 @@ function randomBody(random: Random): string {
 }
 
 describe('random bodies', () => {
-  it.each(seeds)('load and save without a change to the page (seed %i)', (seed) => {
-    const random = seeded(seed);
-    for (let run = 0; run < 50; run += 1) {
-      const body = randomBody(random);
-      const where = `seed ${seed} run ${run} ${JSON.stringify(body)}`;
-      const saved = roundTrip(body);
-      expect(mdast(saved), where).toEqual(mdast(body));
-      expect(render(saved), where).toBe(render(body));
-      expect(roundTrip(saved), where).toBe(saved);
-    }
-  });
-
-  it.each(seeds)('save an edit only when it reloads to the model (seed %i)', (seed) => {
-    const random = seeded(seed);
-    const modelled = kinds.filter((kind) => kind.type !== 'raw');
-    let next = 0;
-    for (let run = 0; run < 50; run += 1) {
-      const body = randomBody(random);
-      let doc = loaded(body);
-      const nodes = loadedNodes(body, doc);
-      for (let step = random.int(4); step >= 0; step -= 1) {
-        doc = apply(
-          doc,
-          randomOp(doc, random, () => `n${next++}`, modelled, true),
-        ).doc;
+  it('load and save without a change to the page', () =>
+    eachSeed((seed) => {
+      const random = seeded(seed);
+      for (let run = 0; run < 50; run += 1) {
+        const body = randomBody(random);
+        const where = `run ${run} ${JSON.stringify(body)}`;
+        const saved = roundTrip(body);
+        expect(mdast(saved), where).toEqual(mdast(body));
+        expect(render(saved), where).toBe(render(body));
+        expect(roundTrip(saved), where).toBe(saved);
       }
-      const result = toMarkdown(doc);
-      if (!result.ok) continue;
-      const where = `seed ${seed} run ${run} ${JSON.stringify(result.markdown)}`;
-      expectReadsAs(result.markdown, doc, where, nodes);
-    }
-  });
+    }));
+
+  it('save an edit only when it reloads to the model', () =>
+    eachSeed((seed) => {
+      const random = seeded(seed);
+      const modelled = kinds.filter((kind) => kind.type !== 'raw');
+      let next = 0;
+      for (let run = 0; run < 50; run += 1) {
+        const body = randomBody(random);
+        let doc = loaded(body);
+        const nodes = loadedNodes(body, doc);
+        for (let step = random.int(4); step >= 0; step -= 1) {
+          doc = apply(
+            doc,
+            randomOp(doc, random, () => `n${next++}`, modelled, true),
+          ).doc;
+        }
+        const result = toMarkdown(doc);
+        if (!result.ok) continue;
+        const where = `run ${run} ${JSON.stringify(result.markdown)}`;
+        expectReadsAs(result.markdown, doc, where, nodes);
+      }
+    }));
 });
 
 const live = ['html', 'definition', 'link', 'list'];
@@ -598,13 +605,14 @@ describe('a load and save with no edit gives the body back', () => {
     expect(output(apply(doc, typed(id, 0, 'x')).doc)).toBe('xa&#13;b\n');
   });
 
-  it.each(seeds)('for random bodies (seed %i)', (seed) => {
-    const random = seeded(seed);
-    for (let run = 0; run < 50; run += 1) {
-      const body = randomBody(random);
-      expect(roundTrip(body), `seed ${seed} run ${run} ${JSON.stringify(body)}`).toBe(body);
-    }
-  });
+  it('for random bodies', () =>
+    eachSeed((seed) => {
+      const random = seeded(seed);
+      for (let run = 0; run < 50; run += 1) {
+        const body = randomBody(random);
+        expect(roundTrip(body), `run ${run} ${JSON.stringify(body)}`).toBe(body);
+      }
+    }));
 });
 
 function typed(blockId: string, offset: number, text: string): Op {
@@ -1054,36 +1062,37 @@ describe('metric fields hold marked markdown in their attributes', () => {
     savedAndReloaded(docOf([block(value, label, marks)]));
   });
 
-  it.each(seeds)('saves random marked fields so they reload equal (seed %i)', (seed) => {
-    const random = seeded(seed);
-    const types = ['bold', 'italic', 'strike', 'code', 'link', 'highlight', 'color'] as const;
-    const extra = ['"', "'", '{', '}', '[', ']', ':value[', ':label['];
-    const text = () => `${randomText(random, 3)}${random.pick(extra)}${randomText(random, 3)}`;
-    for (let run = 0; run < 100; run += 1) {
-      let doc = docOf([block(text(), text())]);
-      for (let count = random.int(6); count > 0; count -= 1) {
-        const field = random.pick(['value', 'label']);
-        const length = doc.blocks.get('m')?.fields[field]?.length ?? 0;
-        const [a, b] = [random.int(length + 1), random.int(length + 1)];
-        const [from, to, mark] = [Math.min(a, b), Math.max(a, b), random.pick(types)];
-        const href = random.pick(['https://a.test', 'https://b.test/(x) "y"']);
-        const color = random.pick(['red', 'blue'] as const);
-        const spans = [
-          { from, to, ...(mark === 'link' && { href }), ...(mark === 'color' && { color }) },
-        ];
-        try {
-          doc = apply(
-            doc,
-            { kind: 'markText', blockId: 'm', field, mark, from, to, spans },
-            registry,
-          ).doc;
-        } catch (error) {
-          if (!(error instanceof RangeError)) throw error;
+  it('saves random marked fields so they reload equal', () =>
+    eachSeed((seed) => {
+      const random = seeded(seed);
+      const types = ['bold', 'italic', 'strike', 'code', 'link', 'highlight', 'color'] as const;
+      const extra = ['"', "'", '{', '}', '[', ']', ':value[', ':label['];
+      const text = () => `${randomText(random, 3)}${random.pick(extra)}${randomText(random, 3)}`;
+      for (let run = 0; run < 100; run += 1) {
+        let doc = docOf([block(text(), text())]);
+        for (let count = random.int(6); count > 0; count -= 1) {
+          const field = random.pick(['value', 'label']);
+          const length = doc.blocks.get('m')?.fields[field]?.length ?? 0;
+          const [a, b] = [random.int(length + 1), random.int(length + 1)];
+          const [from, to, mark] = [Math.min(a, b), Math.max(a, b), random.pick(types)];
+          const href = random.pick(['https://a.test', 'https://b.test/(x) "y"']);
+          const color = random.pick(['red', 'blue'] as const);
+          const spans = [
+            { from, to, ...(mark === 'link' && { href }), ...(mark === 'color' && { color }) },
+          ];
+          try {
+            doc = apply(
+              doc,
+              { kind: 'markText', blockId: 'm', field, mark, from, to, spans },
+              registry,
+            ).doc;
+          } catch (error) {
+            if (!(error instanceof RangeError)) throw error;
+          }
         }
+        savedAndReloaded(doc);
       }
-      savedAndReloaded(doc);
-    }
-  });
+    }));
 
   it.each<[string, string, Marked, string]>([
     [

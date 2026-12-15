@@ -53,9 +53,10 @@ test('an imported .md file adds its blocks, renders only them, and imports again
   await commits.evaluate((output) => output.replaceChildren());
   await page.getByLabel('Import .md').setInputFiles(file);
   await expect(fields(page)).toHaveText([...before, 'Imported', 'One paragraph.']);
-  const rendered = new Set((await commits.textContent())?.trim().split(/\s+/));
-  expect(rendered.size).toBe(2);
-  expect(ids.filter((id) => id !== null && rendered.has(id))).toEqual([]);
+  const rendered = async () => new Set((await commits.textContent())?.trim().split(/\s+/));
+  await expect.poll(async () => (await rendered()).size).toBe(2);
+  const after = await rendered();
+  expect(ids.filter((id) => id !== null && after.has(id))).toEqual([]);
   await page.getByLabel('Import .md').setInputFiles(file);
   await expect(fields(page)).toHaveText([
     ...before,

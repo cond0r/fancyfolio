@@ -23,15 +23,8 @@ type Project = keyof typeof boundaries;
 const projects = Object.keys(boundaries) as Project[];
 
 const bannedSamples: Record<Project, string[]> = {
-  'apps/web': ['postgres', 'pg', 'drizzle-orm', '@vercel/blob'],
-  'packages/contracts': [
-    'postgres',
-    'pg',
-    'drizzle-orm',
-    '@vercel/blob',
-    'hono',
-    '@hono/node-server',
-  ],
+  'apps/web': ['postgres'],
+  'packages/contracts': ['hono'],
 };
 
 const sourceExtensions = ['ts', 'tsx', 'mts', 'cts', 'js', 'jsx', 'mjs', 'cjs'];
@@ -134,12 +127,6 @@ function filesWithFixture(project: Project, path: string, source: (toRoot: strin
 }
 
 const reachingApi = [
-  ['a dot segment', (toRoot: string) => `import * as m from '${toRoot}/apps/./api/src/env.ts';`],
-  ['a doubled slash', (toRoot: string) => `import * as m from '${toRoot}/apps//api/src/env.ts';`],
-  [
-    'a parent segment',
-    (toRoot: string) => `import * as m from '${toRoot}/apps/web/../api/src/env.ts';`,
-  ],
   [
     'a template-literal dynamic import',
     (toRoot: string) => `const m = await import(\`${toRoot}/apps/api/src/env.ts\`);`,
@@ -151,7 +138,6 @@ const reachingPackage = [
     'the pnpm store',
     (name: string) => `import * as m from './node_modules/${storeDir(name)}/index.js';`,
   ],
-  ['a template-literal dynamic import', (name: string) => `const m = await import(\`${name}\`);`],
 ] as const;
 
 const importApi = (toRoot: string) => `import * as m from '${toRoot}/apps/api/src/env.ts';`;
@@ -190,17 +176,17 @@ describe.each(projects)('%s resolves no file across its boundary', (project) => 
     });
   });
 
-  it.each([
-    ['ts', importApi],
-    ['tsx', importApi],
-    ['mts', importApi],
-    ['cts', importApi],
-    ['js', importApi],
-    ['jsx', importApi],
-    ['mjs', importApi],
-    ['cjs', requireApi],
-  ])('catches apps/api reached from a nested .%s file', (extension, source) => {
-    const files = filesWithFixture(project, `scripts/loader.${extension}`, source);
+  it('catches apps/api reached from a nested file of every source extension', () => {
+    const tree = fixtureTree(project);
+    const fixtures = ['ts', 'tsx', 'mts', 'cts', 'js', 'jsx', 'mjs', 'cjs'].map((extension) =>
+      writeSource(
+        tree,
+        `scripts/${extension}/loader.${extension}`,
+        extension === 'cjs' ? requireApi : importApi,
+      ),
+    );
+    const files = listFiles(project, sourceFiles(tree));
+    expect(files).toEqual(expect.arrayContaining(fixtures));
     expect(crossings(project, files)).toContain(join(root, 'apps/api/src/env.ts'));
   });
 

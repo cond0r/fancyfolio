@@ -10,13 +10,13 @@ import { editorOf } from './editor.ts';
 import {
   callout,
   counter,
+  eachSeed,
   hostCodecs,
   type Random,
   randomMarks,
   randomText,
   safeHref,
   seeded,
-  seeds,
 } from './generate.ts';
 
 const components = [list, code, callout];
@@ -265,29 +265,30 @@ function atEffectiveDepths(doc: Doc, ids: readonly BlockId[]): object[] {
 }
 
 describe('random runs next to raw lists and indented code', () => {
-  it.each(seeds)('save, reload at their effective depths and invert every op (seed %i)', (seed) => {
-    const random = seeded(seed);
-    let next = 0;
-    for (let round = 0; round < 10; round += 1) {
-      const slotted = random.int(2) === 0;
-      const body = randomBody(random, slotted);
-      let doc = loaded(body);
-      const parent: Parent = slotted ? { blockId: doc.ids[0] as string, slot: 'body' } : null;
-      for (let steps = 2 + random.int(8); steps > 0; steps -= 1) {
-        const op = randomStep(doc, random, () => `n${next++}`, parent);
-        if (op === undefined) continue;
-        const where = `seed ${seed} round ${round} ${JSON.stringify(body)} ${JSON.stringify(op)}`;
-        const { doc: after, inverse } = apply(doc, op, registry);
-        const back = apply(after, inverse, registry).doc;
-        expect(back.ids, where).toEqual(doc.ids);
-        expect(back.blocks, where).toEqual(doc.blocks);
-        doc = after;
+  it('save, reload at their effective depths and invert every op', () =>
+    eachSeed((seed) => {
+      const random = seeded(seed);
+      let next = 0;
+      for (let round = 0; round < 10; round += 1) {
+        const slotted = random.int(2) === 0;
+        const body = randomBody(random, slotted);
+        let doc = loaded(body);
+        const parent: Parent = slotted ? { blockId: doc.ids[0] as string, slot: 'body' } : null;
+        for (let steps = 2 + random.int(8); steps > 0; steps -= 1) {
+          const op = randomStep(doc, random, () => `n${next++}`, parent);
+          if (op === undefined) continue;
+          const where = `round ${round} ${JSON.stringify(body)} ${JSON.stringify(op)}`;
+          const { doc: after, inverse } = apply(doc, op, registry);
+          const back = apply(after, inverse, registry).doc;
+          expect(back.ids, where).toEqual(doc.ids);
+          expect(back.blocks, where).toEqual(doc.blocks);
+          doc = after;
+        }
+        const result = toMarkdown(doc, { registry, codecs: hostCodecs });
+        const where = `round ${round} ${JSON.stringify(body)} ${JSON.stringify(shapeOf(doc))}`;
+        expect(result.ok, `${where} ${JSON.stringify(result)}`).toBe(true);
+        if (!result.ok) continue;
+        expect(shapeOf(loaded(result.markdown)), where).toEqual(atEffectiveDepths(doc, doc.ids));
       }
-      const result = toMarkdown(doc, { registry, codecs: hostCodecs });
-      const where = `seed ${seed} round ${round} ${JSON.stringify(body)} ${JSON.stringify(shapeOf(doc))}`;
-      expect(result.ok, `${where} ${JSON.stringify(result)}`).toBe(true);
-      if (!result.ok) continue;
-      expect(shapeOf(loaded(result.markdown)), where).toEqual(atEffectiveDepths(doc, doc.ids));
-    }
-  });
+    }));
 });

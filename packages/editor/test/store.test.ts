@@ -31,13 +31,13 @@ import {
   callout,
   counter,
   docProblems,
+  eachSeed,
   hostCodecs,
   kinds,
   marked,
   metric,
   randomOp,
   seeded,
-  seeds,
   snapshot,
 } from './generate.ts';
 
@@ -578,31 +578,32 @@ describe('undo and redo', () => {
     expect(saved(editor)).toBe('xa\n');
   });
 
-  it.each(seeds)('restores exact states over random ops (seed %i)', (seed) => {
-    const random = seeded(seed);
-    const editor = editorAt(body);
-    const states: { ids: readonly string[]; blocks: Block[] }[] = [state(editor)];
-    let next = 0;
-    for (let step = 0; step < 200; step += 1) {
-      const op = randomOp(editor.doc(), random, () => `n${next++}`, kinds, true);
-      const expected = apply(editor.doc(), op).doc;
-      editor.dispatch(op);
-      expect(docProblems(editor.doc()), `seed ${seed} step ${step}`).toEqual([]);
-      expect(state(editor), `seed ${seed} step ${step}`).toEqual({
-        ids: expected.ids,
-        blocks: snapshot(expected),
-      });
-      states.push(state(editor));
-    }
-    const final = state(editor);
-    const undone = [state(editor)];
-    while (editor.undo()) undone.push(state(editor));
-    expect(undone.at(-1), `seed ${seed}`).toEqual(states[0]);
-    for (const seen of undone) expect(states, `seed ${seed}`).toContainEqual(seen);
-    while (editor.redo());
-    expect(state(editor), `seed ${seed}`).toEqual(final);
-    expect(snapshot(editor.doc())).toEqual(final.blocks);
-  });
+  it('restores exact states over random ops', () =>
+    eachSeed((seed) => {
+      const random = seeded(seed);
+      const editor = editorAt(body);
+      const states: { ids: readonly string[]; blocks: Block[] }[] = [state(editor)];
+      let next = 0;
+      for (let step = 0; step < 200; step += 1) {
+        const op = randomOp(editor.doc(), random, () => `n${next++}`, kinds, true);
+        const expected = apply(editor.doc(), op).doc;
+        editor.dispatch(op);
+        expect(docProblems(editor.doc()), `step ${step}`).toEqual([]);
+        expect(state(editor), `step ${step}`).toEqual({
+          ids: expected.ids,
+          blocks: snapshot(expected),
+        });
+        states.push(state(editor));
+      }
+      const final = state(editor);
+      const undone = [state(editor)];
+      while (editor.undo()) undone.push(state(editor));
+      expect(undone.at(-1)).toEqual(states[0]);
+      for (const seen of undone) expect(states).toContainEqual(seen);
+      while (editor.redo());
+      expect(state(editor)).toEqual(final);
+      expect(snapshot(editor.doc())).toEqual(final.blocks);
+    }));
 });
 
 describe('a dispatch of several ops', () => {

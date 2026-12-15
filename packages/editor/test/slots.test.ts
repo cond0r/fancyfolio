@@ -4,7 +4,7 @@ import { registryOf } from '../src/core/registry.ts';
 import type { AnyComponent, Block, Doc, Editor, Op } from '../src/core/types.ts';
 import { fromMarkdown, toMarkdown } from '../src/markdown/markdown.ts';
 import { editorOf, markdownOf } from './editor.ts';
-import { callout, counter, hostCodecs, metric, seeded, seeds, snapshot } from './generate.ts';
+import { callout, counter, eachSeed, hostCodecs, metric, seeded, snapshot } from './generate.ts';
 
 const page = 'Before.\n\n:::callout{tone="info"}\nFirst\n\nSecond\n:::\n\nAfter.\n';
 
@@ -299,23 +299,24 @@ describe('blocks in a slot', () => {
     expect(saved(editor)).toBe(page);
   });
 
-  it.each(seeds)('saves callouts emptied with no transform, and they reload (seed %i)', (seed) => {
-    const random = seeded(seed);
-    const registry = registryOf([callout, metric]);
-    const kinds = ['Text', ':::callout{tone="info"}\nOne\n\nTwo\n:::', '::metric{value="1"}'];
-    const body = Array.from({ length: 1 + random.int(6) }, () => random.pick(kinds)).join('\n\n');
-    let doc = fromMarkdown(body, { newId: counter(), registry, codecs });
-    for (const blockId of doc.ids.flatMap((id) => doc.blocks.get(id)?.slots?.body ?? [])) {
-      doc = apply(doc, { kind: 'removeBlock', blockId }, registry).doc;
-    }
-    const result = toMarkdown(doc, { registry, codecs });
-    if (!result.ok) throw new Error(`${body} save refused: ${JSON.stringify(result)}`);
-    const shape = (each: Doc) => snapshot(each).map(({ id, ...rest }) => rest);
-    expect(
-      shape(fromMarkdown(result.markdown, { newId: counter(), registry, codecs })),
-      body,
-    ).toEqual(shape(doc));
-  });
+  it('saves callouts emptied with no transform, and they reload', () =>
+    eachSeed((seed) => {
+      const random = seeded(seed);
+      const registry = registryOf([callout, metric]);
+      const kinds = ['Text', ':::callout{tone="info"}\nOne\n\nTwo\n:::', '::metric{value="1"}'];
+      const body = Array.from({ length: 1 + random.int(6) }, () => random.pick(kinds)).join('\n\n');
+      let doc = fromMarkdown(body, { newId: counter(), registry, codecs });
+      for (const blockId of doc.ids.flatMap((id) => doc.blocks.get(id)?.slots?.body ?? [])) {
+        doc = apply(doc, { kind: 'removeBlock', blockId }, registry).doc;
+      }
+      const result = toMarkdown(doc, { registry, codecs });
+      if (!result.ok) throw new Error(`${body} save refused: ${JSON.stringify(result)}`);
+      const shape = (each: Doc) => snapshot(each).map(({ id, ...rest }) => rest);
+      expect(
+        shape(fromMarkdown(result.markdown, { newId: counter(), registry, codecs })),
+        body,
+      ).toEqual(shape(doc));
+    }));
 });
 
 describe('transforms', () => {

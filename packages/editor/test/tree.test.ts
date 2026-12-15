@@ -6,12 +6,12 @@ import { editorOf } from './editor.ts';
 import {
   callout,
   counter,
+  eachSeed,
   hostCodecs,
   kinds,
   metric,
   randomOp,
   seeded,
-  seeds,
 } from './generate.ts';
 
 const page =
@@ -40,50 +40,53 @@ function scanned(view: DocView): Map<string, Parent> {
 }
 
 describe('the parent index', () => {
-  it.each(seeds)('matches a full scan after every seeded step and inside it (seed %i)', (seed) => {
-    const random = seeded(seed);
-    const newId = counter('n');
-    const seen = new Set<string>();
-    const matches = (view: DocView) => {
-      const expected = scanned(view);
-      for (const id of expected.keys()) seen.add(id);
-      const links = (of: (id: string) => Parent | undefined) => [...seen].map((id) => [id, of(id)]);
-      expect(links((id) => view.parentOf(id))).toEqual(links((id) => expected.get(id)));
-      return [];
-    };
-    const probed = { ...hostCodecs.metric, match: 'leafDirective:probe' } as const;
-    const transform = vi.fn((_op: Op, after: DocView) => matches(after));
-    const probe: AnyComponent = { ...metric, name: 'probe', transform };
-    const editor = editorAt(page, [callout, metric, probe], { ...hostCodecs, probe: probed });
-    const treeOp = (doc: Doc): Op => {
-      const boxes = doc.ids.filter((id) => doc.blocks.get(id)?.slots !== undefined);
-      const parent = random.pick<Parent>([
-        null,
-        ...boxes.map((blockId) => ({ blockId, slot: 'body' })),
-      ]);
-      const list = parent === null ? doc.ids : (doc.blocks.get(parent.blockId)?.slots?.body ?? []);
-      const [blockId, index] = [random.pick([...doc.blocks.keys()]), random.int(list.length + 1)];
-      const block = { id: newId(), type: 'paragraph', props: {}, fields: { text: '' } };
-      return random.pick<Op>([
-        { kind: 'moveBlock', blockId, parent, index },
-        { kind: 'insertBlock', block, parent, index },
-        { kind: 'removeBlock', blockId },
-      ]);
-    };
-    for (let round = 0; round < 60; round += 1) {
-      const doc = editor.doc();
-      const op = () =>
-        random.int(2) === 0 ? treeOp(doc) : randomOp(doc, random, newId, kinds, true);
-      try {
-        if (random.int(5) === 0) editor.undo();
-        else editor.dispatch(...Array.from({ length: 1 + random.int(3) }, op));
-      } catch (error) {
-        if (!(error instanceof RangeError)) throw error;
+  it('matches a full scan after every seeded step and inside it', () =>
+    eachSeed((seed) => {
+      const random = seeded(seed);
+      const newId = counter('n');
+      const seen = new Set<string>();
+      const matches = (view: DocView) => {
+        const expected = scanned(view);
+        for (const id of expected.keys()) seen.add(id);
+        const links = (of: (id: string) => Parent | undefined) =>
+          [...seen].map((id) => [id, of(id)]);
+        expect(links((id) => view.parentOf(id))).toEqual(links((id) => expected.get(id)));
+        return [];
+      };
+      const probed = { ...hostCodecs.metric, match: 'leafDirective:probe' } as const;
+      const transform = vi.fn((_op: Op, after: DocView) => matches(after));
+      const probe: AnyComponent = { ...metric, name: 'probe', transform };
+      const editor = editorAt(page, [callout, metric, probe], { ...hostCodecs, probe: probed });
+      const treeOp = (doc: Doc): Op => {
+        const boxes = doc.ids.filter((id) => doc.blocks.get(id)?.slots !== undefined);
+        const parent = random.pick<Parent>([
+          null,
+          ...boxes.map((blockId) => ({ blockId, slot: 'body' })),
+        ]);
+        const list =
+          parent === null ? doc.ids : (doc.blocks.get(parent.blockId)?.slots?.body ?? []);
+        const [blockId, index] = [random.pick([...doc.blocks.keys()]), random.int(list.length + 1)];
+        const block = { id: newId(), type: 'paragraph', props: {}, fields: { text: '' } };
+        return random.pick<Op>([
+          { kind: 'moveBlock', blockId, parent, index },
+          { kind: 'insertBlock', block, parent, index },
+          { kind: 'removeBlock', blockId },
+        ]);
+      };
+      for (let round = 0; round < 60; round += 1) {
+        const doc = editor.doc();
+        const op = () =>
+          random.int(2) === 0 ? treeOp(doc) : randomOp(doc, random, newId, kinds, true);
+        try {
+          if (random.int(5) === 0) editor.undo();
+          else editor.dispatch(...Array.from({ length: 1 + random.int(3) }, op));
+        } catch (error) {
+          if (!(error instanceof RangeError)) throw error;
+        }
+        matches(editor.view);
       }
-      matches(editor.view);
-    }
-    expect(transform).toHaveBeenCalled();
-  });
+      expect(transform).toHaveBeenCalled();
+    }));
 
   it('finds a slot child in a 500-block doc reading at most depth + 1 blocks', () => {
     const paragraphs = Array.from({ length: 497 }, (_, i) => `Block ${i}`);

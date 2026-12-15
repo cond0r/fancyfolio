@@ -5,7 +5,7 @@ import type { Block, Doc, Op, RemoteOp } from '../src/core/types.ts';
 import { imagePicks } from '../src/dom/image.ts';
 import { fromMarkdown, toMarkdown } from '../src/markdown/markdown.ts';
 import { editorOf } from './editor.ts';
-import { callout, counter, hostCodecs, seeded, seeds } from './generate.ts';
+import { callout, counter, eachSeed, hostCodecs, seeded } from './generate.ts';
 
 const shot = '/uploads/shot.png';
 const components = [image({ safeSrc: (src) => /^\/uploads\/[\w-]+\.png$/.test(src) }), callout];
@@ -53,23 +53,24 @@ describe('an image in markdown', () => {
     ).toEqual(blocks);
   });
 
-  it.each(seeds)('with any alt and caption reloads equal (seed %i)', (seed) => {
-    const random = seeded(seed);
-    const pieces = ['a', ' ', '[', ']', '(', ')', '"', "'", '\\', '*', '_', '!', '<', '&amp;', '#'];
-    const more = [...pieces, ':::', '\n', '`', '- ', '1. ', '> ', '|', '~'];
-    const text = () => Array.from({ length: random.int(7) }, () => random.pick(more)).join('');
-    for (let round = 0; round < 20; round += 1) {
-      const block = { id: 'b0', ...pictured(random.pick(['', shot]), text(), text()) };
-      const doc = { ids: ['b0'], blocks: new Map([['b0', block]]), sources: new Map() };
-      const empty =
-        block.props.src === '' && block.fields.caption === '' && block.fields.alt === '';
-      const markdown = saved(doc);
-      const reloaded = empty
-        ? markdown
-        : shape(fromMarkdown(markdown, { newId: counter(), registry, codecs: hostCodecs }));
-      expect(reloaded, markdown).toEqual(empty ? '' : shape(doc));
-    }
-  });
+  const pieces = ['a', ' ', '[', ']', '(', ')', '"', "'", '\\', '*', '_', '!', '<', '&amp;', '#'];
+  const more = [...pieces, ':::', '\n', '`', '- ', '1. ', '> ', '|', '~'];
+  it('with any alt and caption reloads equal', () =>
+    eachSeed((seed) => {
+      const random = seeded(seed);
+      const text = () => Array.from({ length: random.int(7) }, () => random.pick(more)).join('');
+      for (let round = 0; round < 20; round += 1) {
+        const block = { id: 'b0', ...pictured(random.pick(['', shot]), text(), text()) };
+        const doc = { ids: ['b0'], blocks: new Map([['b0', block]]), sources: new Map() };
+        const empty =
+          block.props.src === '' && block.fields.caption === '' && block.fields.alt === '';
+        const markdown = saved(doc);
+        const reloaded = empty
+          ? markdown
+          : shape(fromMarkdown(markdown, { newId: counter(), registry, codecs: hostCodecs }));
+        expect(reloaded, markdown).toEqual(empty ? '' : shape(doc));
+      }
+    }));
 
   it('writes nothing with no source and empty fields', () => {
     const doc = fromMarkdown('Before\n\n![Alt]()\n\nAfter\n', {

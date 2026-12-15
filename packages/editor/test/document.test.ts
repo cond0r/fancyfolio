@@ -5,7 +5,7 @@ import { docOf } from '../src/core/model.ts';
 import { apply } from '../src/core/ops.ts';
 import { portfolio } from '../src/portfolio.ts';
 import format1 from './fixtures/format-1.json' with { type: 'json' };
-import { counter, marked, markedKinds, randomOp, safeHref, seeded, seeds } from './generate.ts';
+import { counter, eachSeed, marked, markedKinds, randomOp, safeHref, seeded } from './generate.ts';
 
 const tenant = 'https://blob.example.test/tenants/t1/';
 const components = portfolio({ safeSrc: (src) => src.startsWith(tenant) });
@@ -37,17 +37,18 @@ describe('a stored document', () => {
     expect(fromStored(toStored(loaded.doc), registry, counter())).toEqual(loaded);
   });
 
-  it.each(seeds)('reloads equal to the doc after every edit (seed %i)', (seed) => {
-    const random = seeded(seed);
-    const newId = counter('n');
-    let doc = docOf([empty]);
-    for (let step = 0; step < 50; step += 1) {
-      const op = randomOp(doc, random, newId, markedKinds, true);
-      doc = apply(doc, op, registry).doc;
-      const where = `seed ${seed} step ${step} ${JSON.stringify(op)}`;
-      expect(fromStored(toStored(doc), registry, counter()), where).toEqual({ ok: true, doc });
-    }
-  });
+  it('reloads equal to the doc after every edit', () =>
+    eachSeed((seed) => {
+      const random = seeded(seed);
+      const newId = counter('n');
+      let doc = docOf([empty]);
+      for (let step = 0; step < 50; step += 1) {
+        const op = randomOp(doc, random, newId, markedKinds, true);
+        doc = apply(doc, op, registry).doc;
+        const where = `step ${step} ${JSON.stringify(op)}`;
+        expect(fromStored(toStored(doc), registry, counter()), where).toEqual({ ok: true, doc });
+      }
+    }));
 
   it('loads an empty block list as one empty paragraph', () => {
     const doc = docOf([empty]);

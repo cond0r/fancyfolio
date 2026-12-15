@@ -16,6 +16,7 @@
     "build": "pnpm -r --if-present run build",
     "e2e": "playwright test",
     "db:migrate": "node packages/db/scripts/migrate.ts",
+    "db:ping": "node packages/db/scripts/ping.ts",
     "db:roles": "node packages/db/scripts/db-roles.ts",
     "db:seed:owner": "node apps/api/scripts/seed-owner.ts"
   },

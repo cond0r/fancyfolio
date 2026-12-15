@@ -34,9 +34,9 @@ for (const width of [1280, 390]) {
   test.describe(`at ${width} px`, () => {
     test.use({ viewport: { width, height: 900 } });
 
-    test('"+" inserts a divider, a quote and a code block that save as markdown', async ({
-      page,
-    }) => {
+    test('"+" inserts a divider, a quote and a code block that save as markdown', {
+      tag: '@engine',
+    }, async ({ page }) => {
       await open(page);
       await insertBelow(page, 8, 'Divider');
       await expect(page.locator('[data-ff-editor] hr')).toHaveCount(1);
@@ -53,7 +53,9 @@ for (const width of [1280, 390]) {
       await savedTail(page, '---\n\nBelow\n\n```ts\n<b>x</b>\n```\n\n> Said so\n');
     });
 
-    test('"/" turns paragraphs into a quote, a code block and a divider', async ({ page }) => {
+    test('"/" turns paragraphs into a quote, a code block and a divider', {
+      tag: '@engine',
+    }, async ({ page }) => {
       await open(page);
       const lastLine = await fields(page)
         .nth(8)

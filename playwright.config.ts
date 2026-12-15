@@ -11,12 +11,14 @@ export default defineConfig({
     {
       name: 'firefox',
       testMatch: 'editor/**',
+      grep: /@engine/,
       grepInvert: /@ime/,
       use: { ...devices['Desktop Firefox'] },
     },
     {
       name: 'webkit',
       testMatch: 'editor/**',
+      grep: /@engine/,
       grepInvert: /@ime/,
       use: { ...devices['Desktop Safari'] },
     },

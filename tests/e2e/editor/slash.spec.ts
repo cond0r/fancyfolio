@@ -19,9 +19,9 @@ async function slash(page: Page, text: string, after = 1) {
   await page.keyboard.type(text);
 }
 
-test('/hea lists the headings, the field is their combobox, and a pick turns the paragraph', async ({
-  page,
-}) => {
+test('/hea lists the headings, the field is their combobox, and a pick turns the paragraph', {
+  tag: '@engine',
+}, async ({ page }) => {
   await open(page);
   await slash(page, '/hea');
   const field = fields(page).nth(2);
@@ -52,9 +52,9 @@ test('/hea lists the headings, the field is their combobox, and a pick turns the
   await expect(blockAt(page, 2).locator('h3')).toHaveCount(1);
 });
 
-test('/met gives a metric; in a callout child /call lists nothing and Enter splits', async ({
-  page,
-}) => {
+test('/met gives a metric; in a callout child /call lists nothing and Enter splits', {
+  tag: '@engine',
+}, async ({ page }) => {
   await open(page);
   await slash(page, '/met');
   await page.keyboard.press('Enter');

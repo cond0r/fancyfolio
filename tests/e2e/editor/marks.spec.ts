@@ -45,7 +45,9 @@ for (const width of [1280, 390]) {
   test.describe(`at ${width} px`, () => {
     test.use({ viewport: { width, height: 900 } });
 
-    test('a shortcut marks the selected word, keeps it selected and undoes', async ({ page }) => {
+    test('a shortcut marks the selected word, keeps it selected and undoes', {
+      tag: '@engine',
+    }, async ({ page }) => {
       await open(page);
       const field = fields(page).nth(2);
       const id = await blockOf(field).getAttribute('data-block-id');
@@ -73,9 +75,9 @@ for (const width of [1280, 390]) {
       }
     });
 
-    test('a caret shortcut marks what is typed next; typing after a mark inherits it but code', async ({
-      page,
-    }) => {
+    test('a caret shortcut marks what is typed next; typing after a mark inherits it but code', {
+      tag: '@engine',
+    }, async ({ page }) => {
       await open(page);
       const field = fields(page).nth(4);
       await field.click();
@@ -101,9 +103,9 @@ for (const width of [1280, 390]) {
       ['paragraph', 1, 9, 19],
       ['callout child', 7, 4, 8],
     ] as const) {
-      test(`arrows and a click across a mark boundary in a ${name} type where the caret shows`, async ({
-        page,
-      }) => {
+      test(`arrows and a click across a mark boundary in a ${name} type where the caret shows`, {
+        tag: '@engine',
+      }, async ({ page }) => {
         await open(page);
         const field = fields(page).nth(index);
         const text = (await field.textContent()) ?? '';

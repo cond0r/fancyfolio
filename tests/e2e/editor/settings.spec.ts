@@ -19,9 +19,9 @@ async function settingsOf(page: Page, index: number) {
   await expect(level(page)).toBeFocused();
 }
 
-test('a heading level set in the panel renders, undoes, and Escape returns to the handle', async ({
-  page,
-}) => {
+test('a heading level set in the panel renders, undoes, and Escape returns to the handle', {
+  tag: '@engine',
+}, async ({ page }) => {
   await open(page, '/');
   await settingsOf(page, 0);
   await level(page).selectOption({ label: 'Heading 3' });

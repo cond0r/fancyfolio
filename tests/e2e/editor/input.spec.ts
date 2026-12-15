@@ -26,9 +26,9 @@ async function caretAt(page: Page, index: number, edge: 'Home' | 'End') {
   await page.keyboard.press(edge);
 }
 
-test('typing, Enter mid-block and Backspace at a block start edit like plain text', async ({
-  page,
-}) => {
+test('typing, Enter mid-block and Backspace at a block start edit like plain text', {
+  tag: '@engine',
+}, async ({ page }) => {
   await open(page);
   await caretAt(page, 2, 'End');
   await page.keyboard.type(' Now three.');
@@ -44,7 +44,7 @@ test('typing, Enter mid-block and Backspace at a block start edit like plain tex
   await expect(fields(page).nth(2)).toHaveText('Its checkout took nine steps. Now three.');
 });
 
-test('arrows cross block edges', async ({ page }) => {
+test('arrows cross block edges', { tag: '@engine' }, async ({ page }) => {
   await open(page);
   await caretAt(page, 1, 'End');
   await page.keyboard.press('ArrowRight');
@@ -63,7 +63,9 @@ test('arrows cross block edges', async ({ page }) => {
   await expect(fields(page).nth(2)).toContainText('D');
 });
 
-test('undo and redo by keyboard restore the text and the caret', async ({ page }) => {
+test('undo and redo by keyboard restore the text and the caret', { tag: '@engine' }, async ({
+  page,
+}) => {
   await open(page);
   await caretAt(page, 4, 'End');
   await page.keyboard.type(' Done.');
@@ -90,9 +92,9 @@ test('composition commits the composed text once', { tag: '@ime' }, async ({ pag
   await expect(fields(page).nth(3)).toHaveText('Result');
 });
 
-test('a drag across two blocks selects both whole; Backspace removes them in one undo step', async ({
-  page,
-}) => {
+test('a drag across two blocks selects both whole; Backspace removes them in one undo step', {
+  tag: '@engine',
+}, async ({ page }) => {
   await open(page);
   const from = await fields(page).nth(1).boundingBox();
   const to = await fields(page).nth(2).boundingBox();
@@ -138,7 +140,9 @@ test('a keystroke commits exactly one block and the editor sends no request', as
   expect(requests).toEqual([]);
 });
 
-test('the block handle deletes its block and undo brings it back', async ({ page }) => {
+test('the block handle deletes its block and undo brings it back', { tag: '@engine' }, async ({
+  page,
+}) => {
   await open(page);
   const handle = page.locator('[data-ff-handle]');
   await caretAt(page, 1, 'End');

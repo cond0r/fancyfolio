@@ -45,9 +45,9 @@ for (const width of [1280, 390]) {
   });
 }
 
-test('Enter in an empty last callout child moves the caret out of the callout', async ({
-  page,
-}) => {
+test('Enter in an empty last callout child moves the caret out of the callout', {
+  tag: '@engine',
+}, async ({ page }) => {
   await open(page);
   await caretAtEnd(page, callout(page).first());
   await page.keyboard.press('Enter');

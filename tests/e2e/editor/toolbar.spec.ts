@@ -49,9 +49,9 @@ for (const width of [1280, 390]) {
   test.describe(`at ${width} px`, () => {
     test.use({ viewport: { width, height: 900 } });
 
-    test('the toolbar shows by a selection that takes marks, after the pointer is up', async ({
-      page,
-    }) => {
+    test('the toolbar shows by a selection that takes marks, after the pointer is up', {
+      tag: '@engine',
+    }, async ({ page }) => {
       const errors: string[] = [];
       page.on('pageerror', (error) => errors.push(error.message));
       await open(page);
@@ -153,9 +153,9 @@ for (const width of [1280, 390]) {
       expect(new Set((await commits.textContent())?.trim().split(/\s+/))).toEqual(new Set([id]));
     });
 
-    test('each button toggles its mark in place and Mod+S saves it as markdown', async ({
-      page,
-    }) => {
+    test('each button toggles its mark in place and Mod+S saves it as markdown', {
+      tag: '@engine',
+    }, async ({ page }) => {
       await open(page);
       for (const [name, mark] of [
         ['Bold', 'strong'],
@@ -225,9 +225,9 @@ for (const width of [1280, 390]) {
       );
     });
 
-    test('Highlight marks the selection in place, Mod+Shift+H removes it and undo restores it', async ({
-      page,
-    }) => {
+    test('Highlight marks the selection in place, Mod+Shift+H removes it and undo restores it', {
+      tag: '@engine',
+    }, async ({ page }) => {
       await open(page);
       const field = fields(page).nth(2);
       const id = await blockOf(field).getAttribute('data-block-id');
@@ -250,7 +250,9 @@ for (const width of [1280, 390]) {
       await expect(tool(page, 'Highlight')).toHaveAttribute('aria-pressed', 'true');
     });
 
-    test('the colour menu colours the selection, follows it and clears it', async ({ page }) => {
+    test('the colour menu colours the selection, follows it and clears it', {
+      tag: '@engine',
+    }, async ({ page }) => {
       await open(page);
       const field = fields(page).nth(2);
       const menu = page.getByRole('menu', { name: 'Text colour' });
@@ -326,9 +328,9 @@ for (const width of [1280, 390]) {
       }
     });
 
-    test('the link form refuses unsafe links, removes one and returns to the field', async ({
-      page,
-    }) => {
+    test('the link form refuses unsafe links, removes one and returns to the field', {
+      tag: '@engine',
+    }, async ({ page }) => {
       await open(page);
       const field = fields(page).nth(2);
       const commits = page.getByTestId('commits');
@@ -366,9 +368,9 @@ for (const width of [1280, 390]) {
       await expect(field).toHaveText(sentence);
     });
 
-    test('Alt+F10 enters the toolbar, arrows move, Escape returns to the selection', async ({
-      page,
-    }) => {
+    test('Alt+F10 enters the toolbar, arrows move, Escape returns to the selection', {
+      tag: '@engine',
+    }, async ({ page }) => {
       await open(page);
       const field = fields(page).nth(2);
       await select(page, 2, 4, 12);

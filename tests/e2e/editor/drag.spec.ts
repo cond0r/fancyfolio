@@ -103,7 +103,9 @@ test('one line glides across targets while a ghost follows the pointer', async (
   await expect(line(page)).toBeHidden();
 });
 
-test('a block drags into a callout, between callouts and out of one', async ({ page }) => {
+test('a block drags into a callout, between callouts and out of one', { tag: '@engine' }, async ({
+  page,
+}) => {
   await open(page);
   const texts = await fields(page).allTextContents();
   const live = page.locator('[data-ff-live]');

@@ -43,6 +43,14 @@ describe('storedDocument', () => {
         blocks: [{ ...kept, type: 'quote', slots: { body: [{ ...kept, id: 'a', slots: {} }] } }],
       },
     ],
+    ...['__proto__', 'prototype', 'constructor'].flatMap((key) =>
+      [{ slots: { [key]: [] } }, { marks: { [key]: [] } }, { fields: { [key]: '' } }].map(
+        (record): [string, unknown] => [
+          `a ${key} key in ${Object.keys(record)[0]}`,
+          { format: 1, blocks: [{ ...kept, ...record }] },
+        ],
+      ),
+    ),
   ])('refuses %s', (_name, json) => {
     expect(v.is(storedDocument, json)).toBe(false);
   });

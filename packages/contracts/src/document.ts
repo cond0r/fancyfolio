@@ -39,6 +39,21 @@ function blockCount({ blocks }: { readonly blocks: readonly Slotted[] }): number
 
 const name = v.pipe(v.string(), v.nonEmpty());
 
+const reserved = ['__proto__', 'prototype', 'constructor'];
+
+// valibot's record drops these keys silently, so the caps would not count them
+function record<const T extends v.GenericSchema>(item: T) {
+  return v.pipe(
+    v.custom<Record<string, unknown>>(
+      (value) =>
+        typeof value === 'object' &&
+        value !== null &&
+        !reserved.some((key) => Object.hasOwn(value, key)),
+    ),
+    v.record(name, item),
+  );
+}
+
 const props = v.custom<JsonObject>(
   (value) => typeof value === 'object' && value !== null && !Array.isArray(value) && isJson(value),
 );
@@ -55,10 +70,9 @@ const child = {
   id: v.pipe(v.string(), v.regex(/^[A-Za-z0-9_-]{1,64}$/)),
   type: name,
   props,
-  fields: v.record(name, v.string()),
+  fields: record(v.string()),
   marks: v.optional(
-    v.record(
-      name,
+    record(
       v.pipe(v.array(mark), v.maxLength(LIMITS.marks, `At most ${LIMITS.marks} marks in a field`)),
     ),
   ),
@@ -68,7 +82,7 @@ const storedChild = v.strictObject(child);
 
 const storedBlock = v.strictObject({
   ...child,
-  slots: v.optional(v.record(name, v.array(storedChild))),
+  slots: v.optional(record(v.array(storedChild))),
 });
 
 export const storedDocument = v.pipe(

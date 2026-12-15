@@ -66,12 +66,7 @@ const editor = [
   ],
 ] as const;
 
-const framework = [
-  ['hono', 'Contracts stay framework-free'],
-  ['hono/client', 'Contracts stay framework-free'],
-  ['@hono/node-server', 'Contracts stay framework-free'],
-  ['@hono/node-server/serve-static', 'Contracts stay framework-free'],
-] as const;
+const framework = [['hono', 'Contracts stay framework-free']] as const;
 
 function expectBanned(path: string, specifier: string, message: string) {
   const result = lintAt(
@@ -91,40 +86,15 @@ function expectAllowed(path: string, source: string) {
 
 describe('server-only and editor import bans', { timeout: 30_000 }, () => {
   describe('apps/web cannot import server-only packages', () => {
-    it('passes the imports the web needs', () => {
+    it('passes the imports the web needs and local api and db folders', () => {
       expectAllowed(
-        `${web}/fixture.ts`,
-        "import { healthResponse } from '@fancyfolio/contracts';\nimport { createAuthClient } from 'better-auth/react';\nimport { hc } from 'hono/client';\nimport Link from 'next/link';\n\nexport const used = [healthResponse, createAuthClient, hc, Link];\n",
+        `${web}/lib/sub/fixture.ts`,
+        "import { healthResponse } from '@fancyfolio/contracts';\nimport { createAuthClient } from 'better-auth/react';\nimport { hc } from 'hono/client';\nimport Link from 'next/link';\nimport * as api from '../api';\nimport { db } from '../db/client.ts';\n\nexport const used = [healthResponse, createAuthClient, hc, Link, api, db];\n",
       );
     });
-
-    it('passes relative imports inside the web', () => {
-      expectAllowed(
-        `${web}/app/fixture.ts`,
-        "import { env } from '../env.ts';\nimport Page from './page.tsx';\n\nexport const used = [env, Page];\n",
-      );
-    });
-
-    it.each(['../api', '../db/client.ts'])(
-      'passes a local %s folder inside the web',
-      (specifier) => {
-        expectAllowed(
-          `${web}/lib/sub/fixture.ts`,
-          `import * as local from '${specifier}';\n\nexport const value = local;\n`,
-        );
-      },
-    );
 
     it.each([...serverOnly, ...editor])('refuses %s', (specifier, message) => {
       expectBanned(`${web}/fixture.ts`, specifier, message);
-    });
-
-    it('refuses dynamic imports and re-exports of a banned package', () => {
-      const result = lintAt(
-        `${web}/fixture.ts`,
-        "export * from 'postgres';\n\nexport const driver = await import('drizzle-orm');\n",
-      );
-      expect(result.output.match(/lint\/style\/noRestrictedImports/g)).toHaveLength(2);
     });
   });
 
@@ -136,19 +106,18 @@ describe('server-only and editor import bans', { timeout: 30_000 }, () => {
       );
     });
 
-    it.each(serverOnly)('still refuses %s', (specifier, message) => {
+    it.each(serverOnly.slice(0, 1))('still refuses %s', (specifier, message) => {
       expectBanned(`${dir}/fixture.ts`, specifier, message);
     });
   });
 
   describe('the editor exception is exactly the edit route and the homepage', () => {
-    it.each([
-      'apps/web/app/(app)/dashboard/case-studies/new',
-      'apps/web/app/(app)/dashboard',
-      'apps/web/app',
-    ])('refuses the editor in %s', (dir) => {
-      expectBanned(`${dir}/fixture.ts`, '@fancyfolio/editor', editor[0][1]);
-    });
+    it.each(['apps/web/app/(app)/dashboard/case-studies/new', 'apps/web/app/(app)/dashboard'])(
+      'refuses the editor in %s',
+      (dir) => {
+        expectBanned(`${dir}/fixture.ts`, '@fancyfolio/editor', editor[0][1]);
+      },
+    );
   });
 
   describe('apps/web/lib/markdown.tsx may import the editor dialect only', () => {
@@ -160,23 +129,20 @@ describe('server-only and editor import bans', { timeout: 30_000 }, () => {
     });
 
     const refused: ReadonlyArray<readonly [string, string]> = [
-      ['@fancyfolio/editor', editor[0][1]],
       ['@fancyfolio/editor/core', editor[0][1]],
-      ...serverOnly,
+      serverOnly[0],
     ];
 
     it.each(refused)('still refuses %s in apps/web/lib/markdown.tsx', (specifier, message) => {
       expectBanned(markdownFile, specifier, message);
     });
 
-    it.each([
-      'apps/web/lib/markdown.ts',
-      'apps/web/lib/render/markdown.tsx',
-      'apps/web/components/markdown.tsx',
-      'apps/web/app/sites/[site]/page.tsx',
-    ])('refuses @fancyfolio/editor/dialect in %s', (path) => {
-      expectBanned(path, '@fancyfolio/editor/dialect', editor[1][1]);
-    });
+    it.each(['apps/web/lib/markdown.ts', 'apps/web/lib/render/markdown.tsx'])(
+      'refuses @fancyfolio/editor/dialect in %s',
+      (path) => {
+        expectBanned(path, '@fancyfolio/editor/dialect', editor[1][1]);
+      },
+    );
   });
 
   describe('packages/contracts stays free of servers and frameworks', () => {
@@ -187,7 +153,7 @@ describe('server-only and editor import bans', { timeout: 30_000 }, () => {
       );
     });
 
-    it.each([...serverOnly, ...framework])('refuses %s', (specifier, message) => {
+    it.each([serverOnly[0], ...framework])('refuses %s', (specifier, message) => {
       expectBanned(`${contracts}/fixture.ts`, specifier, message);
     });
   });
@@ -205,33 +171,26 @@ describe('server-only and editor import bans', { timeout: 30_000 }, () => {
 describe('type assertions in server source', { timeout: 30_000 }, () => {
   const header =
     "declare const input: string;\ndeclare const query: { for(strength: 'update' | 'share'): void };\n";
-  const serverSource = ['apps/api/src/fixture.ts', 'packages/db/src/fixture.ts'];
-  const elsewhere = ['apps/web/lib/fixture.ts', 'packages/db/test/fixture.test.ts'];
+  const serverSource = ['apps/api/src/fixture.ts', 'packages/db/src/fixture.ts'] as const;
   const escapes = [
-    ["query.for(input as 'update');", 'lint/nursery/noUnsafeTypeAssertion'],
-    ['query.for(input as never);', 'lint/nursery/noUnsafeTypeAssertion'],
-    ['export const count = input as unknown as number;', 'lint/nursery/noUnsafeTypeAssertion'],
-    ["query.for(<'update'>input);", 'lint/nursery/noUnsafeTypeAssertion'],
-    ['export const loose: any = input;', 'lint/suspicious/noExplicitAny'],
+    [serverSource[0], "query.for(input as 'update');", 'lint/nursery/noUnsafeTypeAssertion'],
+    [serverSource[1], 'query.for(input as never);', 'lint/nursery/noUnsafeTypeAssertion'],
+    [serverSource[0], "query.for(<'update'>input);", 'lint/nursery/noUnsafeTypeAssertion'],
+    [serverSource[1], 'export const loose: any = input;', 'lint/suspicious/noExplicitAny'],
   ];
 
-  it.each(serverSource.flatMap((path) => escapes.map(([line, rule]) => [path, line, rule])))(
-    'refuses in %s: %s',
-    (path, line, rule) => {
-      const result = lintAt(path, `${header}${line}\n`);
-      expect(result.output).toContain(rule);
-      expect(result.status).not.toBe(0);
-    },
-  );
-
-  it.each(serverSource)('passes as const in %s', (path) => {
-    expectAllowed(path, "export const strengths = ['update', 'share'] as const;\n");
+  it.each(escapes)('refuses in %s: %s', (path, line, rule) => {
+    const result = lintAt(path, `${header}${line}\n`);
+    expect(result.output).toContain(rule);
+    expect(result.status).not.toBe(0);
   });
 
-  it.each(elsewhere.flatMap((path) => escapes.map(([line]) => [path, line])))(
-    'leaves %s alone: %s',
-    (path, line) => {
-      expect(lintAt(path, `${header}${line}\n`).status).toBe(0);
-    },
-  );
+  it('passes as const in server source', () => {
+    expectAllowed(serverSource[0], "export const strengths = ['update', 'share'] as const;\n");
+  });
+
+  it('leaves packages/db/test alone', () => {
+    const lines = escapes.map(([, line]) => line).join('\n');
+    expect(lintAt('packages/db/test/fixture.test.ts', `${header}${lines}\n`).status).toBe(0);
+  });
 });

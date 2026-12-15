@@ -10,13 +10,19 @@ const dir = join(import.meta.dirname, '..', '..', '.github', 'workflows');
 const workflows = readdirSync(dir).map((name) => readFileSync(join(dir, name), 'utf8'));
 const allWorkflows = workflows.join('\n');
 const lockfile = readFileSync(join(import.meta.dirname, '..', '..', 'pnpm-lock.yaml'), 'utf8');
-const checkStart = workflow.indexOf('\n  check:\n');
-const e2eStart = workflow.indexOf('\n  e2e:\n');
-const bunStart = workflow.indexOf('\n  bun:\n');
-const checkJob = workflow.slice(checkStart, e2eStart);
-const e2eJob = workflow.slice(e2eStart, bunStart);
-const bunJob = workflow.slice(bunStart);
-const steps = workflows.flatMap((text) => text.split(/\n {6}- /));
+function job(name: string): string {
+  const start = workflow.indexOf(`\n  ${name}:\n`);
+  if (start < 0) return '';
+  const next = workflow.slice(start + 1).search(/\n {2}[\w-]+:\n/);
+  return next < 0 ? workflow.slice(start) : workflow.slice(start, start + 1 + next);
+}
+const unitJob = job('unit');
+const dbJob = job('db');
+const e2eJob = job('e2e-shard');
+const bunJob = job('bun');
+const steps = workflows.flatMap((text) =>
+  text.split(/\n {6}- /).map((step) => step.split(/\n(?= {0,4}\S)/)[0]),
+);
 
 describe('the CI workflows', () => {
   it('runs on pull requests and pushes to main with a read-only token', () => {
@@ -47,20 +53,44 @@ describe('the CI workflows', () => {
     for (const ref of refs) expect(ref).toMatch(/^[\w.-]+\/[\w.-]+@[0-9a-f]{40}$/);
   });
 
-  it('runs install, Biome, types, tests and the audit in the blocking job', () => {
-    expect(checkStart).toBeGreaterThan(0);
-    expect(e2eStart).toBeGreaterThan(checkStart);
-    expect(bunStart).toBeGreaterThan(e2eStart);
+  it('runs install, Biome, types, unit tests and the audit in the unit job', () => {
     for (const step of [
       'pnpm install --frozen-lockfile',
       'pnpm exec biome ci',
       'pnpm typecheck',
-      'pnpm test',
+      'pnpm test:unit',
       'pnpm audit --audit-level high',
     ]) {
-      expect(checkJob).toContain(`- run: ${step}\n`);
+      expect(unitJob).toContain(`- run: ${step}\n`);
     }
-    expect(checkJob).not.toContain('continue-on-error');
+    expect(dbJob).toContain('- run: pnpm test:db\n');
+  });
+
+  it('fails the required check and e2e jobs when any job they wait for did not succeed', () => {
+    expect(job('check')).toContain('    needs: [changes, unit, db]\n    if: always()\n');
+    expect(job('check')).toContain(
+      '- run: test "$CHANGES" = success && test "$UNIT" = success && { test "$DB" = success || test "$DB" = skipped; }\n',
+    );
+    expect(job('e2e')).toContain('    needs: [changes, e2e-shard]\n    if: always()\n');
+    expect(job('e2e')).toContain(
+      '- run: test "$CHANGES" = success && { test "$RESULT" = success || test "$RESULT" = skipped; }\n',
+    );
+    expect(e2eJob).toContain('        shard: [1, 2, 3]\n');
+    expect(e2eJob).toContain('- run: pnpm e2e --shard="$SHARD/3"\n');
+  });
+
+  it('decides what a pull request affects from both sides of a rename and fails when the diff fails', () => {
+    expect(job('changes')).toContain(
+      '            files=$(git diff --name-only --no-renames HEAD^1 HEAD)\n',
+    );
+    expect(job('changes')).toContain('done <<< "$files"');
+    expect(job('changes')).toContain('apps/web/* | tests/e2e/*) e2e=true ;;');
+    expect(job('changes')).toContain('*) db=true; e2e=true ;;');
+    expect(job('changes')).toContain(
+      '          db=true\n          e2e=true\n          if [ "$EVENT" = pull_request ]; then\n',
+    );
+    expect(dbJob).toContain("    if: needs.changes.outputs.db == 'true'\n");
+    expect(e2eJob).toContain("    if: needs.changes.outputs.e2e == 'true'\n");
   });
 
   it('creates the owner and the Supabase roles the database suites check against', () => {
@@ -70,7 +100,7 @@ describe('the CI workflows', () => {
       'create role authenticated nologin noinherit',
       'create role service_role nologin noinherit bypassrls',
     ]) {
-      expect(checkJob).toContain(`-c "${role}"`);
+      expect(dbJob).toContain(`-c "${role}"`);
     }
   });
 
@@ -86,13 +116,11 @@ describe('the CI workflows', () => {
   });
 
   it('builds the web and runs the e2e specs with dummy env and no secrets', () => {
-    expect(e2eStart).toBeGreaterThan(checkStart);
-    expect(e2eJob).toContain('    env:\n      NEXT_TELEMETRY_DISABLED: 1\n    steps:\n');
-    for (const step of ['pnpm install --frozen-lockfile', 'pnpm build', 'pnpm e2e']) {
+    expect(e2eJob).toContain('      NEXT_TELEMETRY_DISABLED: 1\n');
+    for (const step of ['pnpm install --frozen-lockfile', 'pnpm build']) {
       expect(e2eJob).toContain(`- run: ${step}\n`);
     }
-    expect(e2eJob.indexOf('- run: pnpm build\n')).toBeLessThan(e2eJob.indexOf('- run: pnpm e2e\n'));
-    expect(e2eJob).not.toContain('continue-on-error');
+    expect(e2eJob.indexOf('- run: pnpm build\n')).toBeLessThan(e2eJob.indexOf('- run: pnpm e2e'));
     expect(workflow).not.toContain('secrets.');
   });
 

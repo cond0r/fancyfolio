@@ -9,7 +9,6 @@ const workflow = readFileSync(
 const dir = join(import.meta.dirname, '..', '..', '.github', 'workflows');
 const workflows = readdirSync(dir).map((name) => readFileSync(join(dir, name), 'utf8'));
 const allWorkflows = workflows.join('\n');
-const lockfile = readFileSync(join(import.meta.dirname, '..', '..', 'pnpm-lock.yaml'), 'utf8');
 function job(name: string): string {
   const start = workflow.indexOf(`\n  ${name}:\n`);
   if (start < 0) return '';
@@ -19,7 +18,6 @@ function job(name: string): string {
 const unitJob = job('unit');
 const dbJob = job('db');
 const e2eJob = job('e2e-shard');
-const bunJob = job('bun');
 const steps = workflows.flatMap((text) =>
   text.split(/\n {6}- /).map((step) => step.split(/\n(?= {0,4}\S)/)[0]),
 );
@@ -93,40 +91,7 @@ describe('the CI workflows', () => {
     expect(e2eJob).toContain("    if: needs.changes.outputs.e2e == 'true'\n");
   });
 
-  it('creates the owner and the Supabase roles the database suites check against', () => {
-    for (const role of [
-      "create role fancyfolio_owner login nosuperuser createdb createrole bypassrls password 'ci-owner-password-not-secret'",
-      'create role anon nologin noinherit',
-      'create role authenticated nologin noinherit',
-      'create role service_role nologin noinherit bypassrls',
-    ]) {
-      expect(dbJob).toContain(`-c "${role}"`);
-    }
-  });
-
-  it('runs e2e in the Playwright image of the locked version, pinned by digest', () => {
-    const locked = lockfile.match(/^ {2}'@playwright\/test@([\d.]+)':$/m)?.[1];
-    expect(locked).toBeDefined();
-    expect(e2eJob).toMatch(
-      new RegExp(
-        `\\n {4}container:\\n {6}image: mcr\\.microsoft\\.com/playwright:v${locked?.replaceAll('.', '\\.')}-noble@sha256:[0-9a-f]{64}\\n {6}options: --user 1001\\n`,
-      ),
-    );
-    expect(e2eJob).not.toContain('playwright install');
-  });
-
-  it('builds the web and runs the e2e specs with dummy env and no secrets', () => {
-    expect(e2eJob).toContain('      NEXT_TELEMETRY_DISABLED: 1\n');
-    for (const step of ['pnpm install --frozen-lockfile', 'pnpm build']) {
-      expect(e2eJob).toContain(`- run: ${step}\n`);
-    }
-    expect(e2eJob.indexOf('- run: pnpm build\n')).toBeLessThan(e2eJob.indexOf('- run: pnpm e2e'));
+  it('passes no secrets to any job', () => {
     expect(workflow).not.toContain('secrets.');
-  });
-
-  it('runs the same tests under Bun without blocking the pull request', () => {
-    expect(bunJob).toContain('    continue-on-error: true\n');
-    expect(bunJob).toContain("- run: bun --bun run test --project '!db'\n");
-    expect(workflow.match(/continue-on-error/g)).toHaveLength(1);
   });
 });

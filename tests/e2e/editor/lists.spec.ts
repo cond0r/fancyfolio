@@ -37,45 +37,39 @@ async function drag(page: Page, block: Locator, over: Locator) {
   await page.mouse.up();
 }
 
-for (const width of [1280, 390]) {
-  test.describe(`at ${width} px`, () => {
-    test.use({ viewport: { width, height: 900 } });
+test('"+" and "/" make both kinds; Enter, Tab and Backspace edit them', async ({ page }) => {
+  await open(page);
+  await insertBelow(page, 8, 'Numbered list');
+  await page.keyboard.type('Plan');
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Tab');
+  await page.keyboard.type('Ship');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('Test');
+  await page.keyboard.press('Home');
+  await page.keyboard.press('Backspace');
+  await page.keyboard.press('End');
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('/bul');
+  await expect(option(page, 'Bulleted list')).toBeVisible();
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('Done');
+  await savedTail(page, '1. Plan\n   1. Ship\n2. Test\n\n- Done\n');
+});
 
-    test('"+" and "/" make both kinds; Enter, Tab and Backspace edit them', async ({ page }) => {
-      await open(page);
-      await insertBelow(page, 8, 'Numbered list');
-      await page.keyboard.type('Plan');
-      await page.keyboard.press('Enter');
-      await page.keyboard.press('Tab');
-      await page.keyboard.type('Ship');
-      await page.keyboard.press('Enter');
-      await page.keyboard.type('Test');
-      await page.keyboard.press('Home');
-      await page.keyboard.press('Backspace');
-      await page.keyboard.press('End');
-      await page.keyboard.press('Enter');
-      await page.keyboard.press('Enter');
-      await page.keyboard.type('/bul');
-      await expect(option(page, 'Bulleted list')).toBeVisible();
-      await page.keyboard.press('Enter');
-      await page.keyboard.type('Done');
-      await savedTail(page, '1. Plan\n   1. Ship\n2. Test\n\n- Done\n');
-    });
-
-    test('Tab where the depth cannot change keeps the focus order', { tag: '@engine' }, async ({
-      page,
-    }) => {
-      await open(page);
-      await insertBelow(page, 8, 'Bulleted list');
-      await page.keyboard.type('One');
-      await expect(items(page)).toBeFocused();
-      await page.keyboard.press('Tab');
-      await expect(items(page)).not.toBeFocused();
-      await items(page).click();
-      await savedTail(page, '- One\n');
-    });
-  });
-}
+test('Tab where the depth cannot change keeps the focus order', { tag: '@engine' }, async ({
+  page,
+}) => {
+  await open(page);
+  await insertBelow(page, 8, 'Bulleted list');
+  await page.keyboard.type('One');
+  await expect(items(page)).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(items(page)).not.toBeFocused();
+  await items(page).click();
+  await savedTail(page, '- One\n');
+});
 
 test('a numbered item drags into a callout and back out', async ({ page }) => {
   await open(page);

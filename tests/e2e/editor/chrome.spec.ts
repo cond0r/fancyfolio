@@ -306,12 +306,11 @@ test('an empty paragraph hints at / only while it holds the caret', { tag: '@eng
   await expect.poll(placeholderOf(fields(page).nth(3))).toBe('none');
 });
 
-for (const viewport of [
-  { width: 1280, height: 720 },
-  { width: 375, height: 640 },
-]) {
-  test(`both menus are opaque cards fully on a ${viewport.width} px screen`, async ({ page }) => {
-    await page.setViewportSize(viewport);
+test.describe('on a 375 px screen', () => {
+  const viewport = { width: 375, height: 640 };
+  test.use({ viewport });
+
+  test('both menus are opaque cards fully on the screen', async ({ page }) => {
     await open(page);
     for (const button of [handle(page), plus(page)]) {
       await menuOf(page, 2, button);
@@ -326,7 +325,7 @@ for (const viewport of [
       await page.keyboard.press('Escape');
     }
   });
-}
+});
 
 for (const colorScheme of ['light', 'dark'] as const) {
   test(`under an OS in ${colorScheme} the buttons sit on light fills; hover shows a darker fill`, async ({

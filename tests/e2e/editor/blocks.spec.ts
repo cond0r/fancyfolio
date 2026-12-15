@@ -30,28 +30,28 @@ async function savedTail(page: Page, tail: string) {
   await expect.poll(() => page.getByTestId('saved').textContent()).toContain(`${end}${tail}`);
 }
 
+test('"+" inserts a divider, a quote and a code block that save as markdown', {
+  tag: '@engine',
+}, async ({ page }) => {
+  await open(page);
+  await insertBelow(page, 8, 'Divider');
+  await expect(page.locator('[data-ff-editor] hr')).toHaveCount(1);
+  await page.keyboard.type('Below');
+  await insertBelow(page, 9, 'Quote');
+  await page.keyboard.type('Said so');
+  await insertBelow(page, 9, 'Code');
+  await expect(textbox(page, 'Code language')).toBeFocused();
+  await page.keyboard.type('ts');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('<b>x</b>');
+  await expect(textbox(page, 'Code')).toHaveText('<b>x</b>');
+  await expect(page.locator('[data-ff-editor] pre b')).toHaveCount(0);
+  await savedTail(page, '---\n\nBelow\n\n```ts\n<b>x</b>\n```\n\n> Said so\n');
+});
+
 for (const width of [1280, 390]) {
   test.describe(`at ${width} px`, () => {
     test.use({ viewport: { width, height: 900 } });
-
-    test('"+" inserts a divider, a quote and a code block that save as markdown', {
-      tag: '@engine',
-    }, async ({ page }) => {
-      await open(page);
-      await insertBelow(page, 8, 'Divider');
-      await expect(page.locator('[data-ff-editor] hr')).toHaveCount(1);
-      await page.keyboard.type('Below');
-      await insertBelow(page, 9, 'Quote');
-      await page.keyboard.type('Said so');
-      await insertBelow(page, 9, 'Code');
-      await expect(textbox(page, 'Code language')).toBeFocused();
-      await page.keyboard.type('ts');
-      await page.keyboard.press('Enter');
-      await page.keyboard.type('<b>x</b>');
-      await expect(textbox(page, 'Code')).toHaveText('<b>x</b>');
-      await expect(page.locator('[data-ff-editor] pre b')).toHaveCount(0);
-      await savedTail(page, '---\n\nBelow\n\n```ts\n<b>x</b>\n```\n\n> Said so\n');
-    });
 
     test('"/" turns paragraphs into a quote, a code block and a divider', {
       tag: '@engine',

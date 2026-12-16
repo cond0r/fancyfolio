@@ -42,6 +42,14 @@ describe('connectionOptions', () => {
     expect(connectionOptions(url, {})).toMatchObject({ port: 5432, ssl: false });
   });
 
+  it('keeps the CI service host plain only on GitHub Actions', () => {
+    const url = 'postgres://owner:secret@postgres:5432/fancyfolio_e2e';
+    expect(connectionOptions(url, { GITHUB_ACTIONS: 'true' })).toMatchObject({ ssl: false });
+    expect(() => connectionOptions(url, {})).toThrow(
+      'Invalid environment: DATABASE_CA_CERT (missing)',
+    );
+  });
+
   it('refuses a non-loopback host without a CA and names the variable', () => {
     expect(() => connectionOptions('postgres://owner:secret@db.example.test/postgres', {})).toThrow(
       'Invalid environment: DATABASE_CA_CERT (missing)',

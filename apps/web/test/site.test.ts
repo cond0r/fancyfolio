@@ -1,5 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { serializeJsonLd } from '../lib/serialize-json-ld.ts';
+import { pageMetadata, personJsonLd } from '../lib/site-meta.ts';
 
 const cache = vi.hoisted(() => ({ life: [] as string[], tags: [] as string[] }));
 
@@ -58,6 +60,17 @@ describe('the site home', () => {
     expect(cache).toEqual({ life: ['site'], tags: ['site:ines.example', `tenant:${tenantId}`] });
   });
 
+  it('names a fresh profile by its subdomain and links its profile links through safeHref', async () => {
+    const links = [
+      { label: 'Code', url: 'https://code.example.test/ines' },
+      { label: '<b>x</b>', url: 'javascript:alert(1)' },
+    ];
+    answer(200, { ...bundle, profile: { ...bundle.profile, displayName: '', links } });
+    expect(renderToStaticMarkup(await render('ines'))).toBe(
+      '<main class="mx-auto max-w-2xl px-6 py-24"><header><h1 class="text-4xl font-semibold tracking-tight">ines</h1><p class="mt-4 text-lg text-neutral-600">Platform engineer</p><p class="mt-1 text-neutral-500">Porto</p><ul class="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-sm"><li><a href="https://code.example.test/ines" rel="nofollow ugc" class="underline underline-offset-2">Code</a></li><li>&lt;b&gt;x&lt;/b&gt;</li></ul></header></main>',
+    );
+  });
+
   it.each([
     ['_', []],
     ['api', []],
@@ -83,5 +96,48 @@ describe('the site home', () => {
     vi.stubEnv('API_URL', value);
     await expect(render('ines')).rejects.toThrow('Invalid environment: API_URL');
     expect(fetch).not.toHaveBeenCalled();
+  });
+});
+
+describe('pageMetadata', () => {
+  it('sets title, description, canonical URL, OpenGraph and Twitter tags from one URL', () => {
+    const url = 'https://ines.example/case-studies/billing-rewrite';
+    const site = { ...bundle, domain: 'ines.example' };
+    expect(pageMetadata(site, '/case-studies/billing-rewrite', 'Billing', 'A rewrite')).toEqual({
+      title: 'Billing',
+      description: 'A rewrite',
+      alternates: { canonical: url },
+      openGraph: {
+        type: 'website',
+        url,
+        title: 'Billing',
+        description: 'A rewrite',
+        siteName: 'Ines Duarte',
+      },
+      twitter: { card: 'summary', title: 'Billing', description: 'A rewrite' },
+    });
+  });
+});
+
+describe('personJsonLd', () => {
+  it('describes the person with https profile links only', () => {
+    const links = [
+      { label: 'Code', url: 'https://code.example.test/ines' },
+      { label: 'Email', url: 'mailto:ines@example.test' },
+      { label: 'Bad', url: 'javascript:alert(1)' },
+      { label: 'Plain', url: 'http://example.test/' },
+      { label: 'Login', url: 'https://ines:secret@example.test/' },
+    ];
+    const site = { ...bundle, domain: 'ines.example', profile: { ...bundle.profile, links } };
+    expect(serializeJsonLd(personJsonLd(site))).toBe(
+      '{"@context":"https://schema.org","@type":"Person","name":"Ines Duarte","jobTitle":"Platform engineer","url":"https://ines.example/","sameAs":["https://code.example.test/ines"]}',
+    );
+  });
+
+  it('leaves out an empty job title and an empty link list', () => {
+    const site = { ...bundle, profile: { ...bundle.profile, headline: '' } };
+    expect(serializeJsonLd(personJsonLd(site))).toBe(
+      '{"@context":"https://schema.org","@type":"Person","name":"Ines Duarte","url":"https://ines.fancyfolio.test/"}',
+    );
   });
 });

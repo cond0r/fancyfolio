@@ -129,9 +129,25 @@ jobs:
     container:
       image: mcr.microsoft.com/playwright:v1.64.1-noble@sha256:2f05f8a734509a7b3f26a912639488ee08f58a7b292d14d62271bcff9038768f
       options: --user 1001
+    services:
+      postgres:
+        image: postgres:17@sha256:2c8b5bd9fc09bfde001dd6a6f7cd19294a20be098d555b64c945a1de8a233a49
+        env:
+          POSTGRES_USER: fancyfolio_owner
+          POSTGRES_PASSWORD: ci-owner-password-not-secret
+          POSTGRES_DB: fancyfolio_e2e
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U fancyfolio_owner -d fancyfolio_e2e"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 30
     env:
       NEXT_TELEMETRY_DISABLED: 1
       SHARD: ${{ matrix.shard }}
+      TEST_DATABASE_URL: postgres://fancyfolio_owner:ci-owner-password-not-secret@postgres:5432/fancyfolio_e2e
+      OWNER_DATABASE_URL: postgres://fancyfolio_owner:ci-owner-password-not-secret@postgres:5432/fancyfolio_e2e
+      FF_APP_PASSWORD: ci-app-password-not-secret-000000
+      FF_AUTH_PASSWORD: ci-auth-password-not-secret-00000
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -148,6 +164,8 @@ jobs:
           echo "$RUNNER_TEMP/bun/node_modules/.bin" >> "$GITHUB_PATH"
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
+      - run: pnpm db:migrate
+      - run: pnpm db:roles
       - run: pnpm e2e --shard="$SHARD/3"
 
 

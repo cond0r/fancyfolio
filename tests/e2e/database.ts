@@ -1,4 +1,4 @@
-import { loopbackHosts } from '../../packages/db/src/client.ts';
+import { isLocalHost } from '../../packages/db/src/client.ts';
 import { roleUrl } from '../../packages/db/test/setup.ts';
 
 export const e2eDatabase = 'fancyfolio_e2e';
@@ -20,7 +20,7 @@ export function databaseUrls(database: string, env: NodeJS.ProcessEnv = process.
   if (!/^fancyfolio_e2e[a-z0-9_]*$/.test(database)) {
     throw new Error('the e2e database name must start with fancyfolio_e2e');
   }
-  if (!loopbackHosts.has(new URL(owner).hostname)) {
+  if (!isLocalHost(new URL(owner).hostname, env)) {
     throw new Error('TEST_DATABASE_URL must point at a loopback host');
   }
   return {

@@ -80,7 +80,7 @@ describe('the published renderer', () => {
   it('renders every mark with the editor field tags and a safe link as an anchor', () => {
     const marked = format1.blocks.find((block) => block.id === 'marks');
     expect(markup([marked])).toBe(
-      '<p><strong>Bold</strong> <em>italic</em> <s>struck</s> <code>code</code> <a href="https://example.test/case" data-ff-link="">link</a> <mark>marked</mark> <span data-ff-color="red">red</span> <span data-ff-color="orange">orange</span> <span data-ff-color="green">green</span> <span data-ff-color="blue">blue</span> <span data-ff-color="purple">purple</span></p>',
+      '<p><strong>Bold</strong> <em>italic</em> <s>struck</s> <code>code</code> <a href="https://example.test/case" rel="nofollow ugc" data-ff-link="">link</a> <mark>marked</mark> <span data-ff-color="red">red</span> <span data-ff-color="orange">orange</span> <span data-ff-color="green">green</span> <span data-ff-color="blue">blue</span> <span data-ff-color="purple">purple</span></p>',
     );
   });
 
@@ -92,7 +92,7 @@ describe('the published renderer', () => {
         { type: 'bold', from: 0, to: 4 },
         { type: 'link', from: 0, to: 9, href: 'https://example.test/' },
       ],
-      '<a href="https://example.test/" data-ff-link=""><strong>Bold</strong> link</a>',
+      '<a href="https://example.test/" rel="nofollow ugc" data-ff-link=""><strong>Bold</strong> link</a>',
     ],
     [
       'renders a link failing safeHref as text',

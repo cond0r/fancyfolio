@@ -250,7 +250,8 @@
                     "group": [
                       "@fancyfolio/editor/**",
                       "!@fancyfolio/editor/render",
-                      "!@fancyfolio/editor/portfolio"
+                      "!@fancyfolio/editor/portfolio",
+                      "!@fancyfolio/editor/content.css"
                     ],
                     "message": "The editor loads only on the case-study edit route and the homepage."
                   }

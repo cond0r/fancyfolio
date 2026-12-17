@@ -147,8 +147,27 @@ test('only the exact slug of a published case study of the site resolves', async
   ]) {
     const res = await page.goto(`http://ines.localhost:3200/case-studies/${slug}`);
     expect(res?.status(), slug).toBe(404);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+      'This case study does not exist',
+    );
     expect(await page.content()).not.toMatch(/three-step checkout|Search for Quillfern|Ten-minute/);
   }
+});
+
+test('a list item with a mark reads as one run of text', async ({ page }) => {
+  await visit(page, 'ines', '/case-studies/larkspur-checkout');
+  const item = page.locator('[data-ff-list]');
+  await expect(item).toHaveText('Cut the form down to one page');
+  const gap = await item.evaluate((node) => {
+    const range = document.createRange();
+    range.setStart(node, 0);
+    range.setEnd(node, 1);
+    const textEnd = range.getBoundingClientRect().right;
+    range.setStart(node, 1);
+    range.setEnd(node, 2);
+    return range.getBoundingClientRect().left - textEnd;
+  });
+  expect(gap).toBeCloseTo(0, 0);
 });
 
 test('a hostile case study renders inert and reads its payloads literally', async ({ page }) => {

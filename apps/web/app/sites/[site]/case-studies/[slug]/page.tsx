@@ -3,9 +3,9 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import * as v from 'valibot';
-import { CaseStudyArticle } from '../../../../../components/case-study-article.tsx';
-import { getCaseStudy, getSite } from '../../../../../lib/api.ts';
-import { pageMetadata, siteName } from '../../../../../lib/site-meta.ts';
+import { CaseStudyArticle } from '@/components/case-study-article.tsx';
+import { getCaseStudy, getSite } from '@/lib/api.ts';
+import { pageMetadata, siteName } from '@/lib/site-meta.ts';
 
 type Props = { params: Promise<{ site: string; slug: string }> };
 

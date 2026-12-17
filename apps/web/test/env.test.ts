@@ -1,7 +1,7 @@
 import { inspect } from 'node:util';
 import { parseEnv } from '@fancyfolio/contracts';
 import { describe, expect, it } from 'vitest';
-import { revalidateEnv } from '../env.ts';
+import { revalidateEnv } from '@/env.ts';
 
 const secret = 'revalidate-secret-0123456789abcdef-0123';
 

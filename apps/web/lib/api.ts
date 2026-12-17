@@ -9,7 +9,7 @@ import {
 } from '@fancyfolio/contracts';
 import { cacheLife, cacheTag } from 'next/cache';
 import * as v from 'valibot';
-import { apiEnv } from '../env.ts';
+import { apiEnv } from '@/env.ts';
 
 export function apiFetch(path: string): Promise<Response> {
   const { API_URL, ROOT_DOMAIN } = parseEnv(apiEnv, process.env);

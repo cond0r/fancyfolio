@@ -3,7 +3,7 @@
 import { isLinkUrl, type RoomSeed } from '@fancyfolio/contracts';
 import type { OnSave, StoredDocument } from '@fancyfolio/editor/types';
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
-import type { connectRoom } from '../../collab/liveblocks';
+import type { connectRoom } from '@/collab/liveblocks';
 import { forgetFailedLoad, loadEditor } from './load-editor';
 
 type Joined = Awaited<ReturnType<typeof connectRoom>>;
@@ -57,7 +57,7 @@ function seed(request: { readonly room: string; readonly seed: RoomSeed }) {
 }
 
 const loadRoom = () =>
-  Promise.all([import('@liveblocks/client'), import('../../collab/liveblocks'), loadEditor()]);
+  Promise.all([import('@liveblocks/client'), import('@/collab/liveblocks'), loadEditor()]);
 
 export function useRoom(initialDoc: StoredDocument, onSave: OnSave) {
   const [shared, setShared] = useState<{ readonly id: string; readonly sharing: Sharing }>();

@@ -4,8 +4,8 @@ import { renderDocument } from '@fancyfolio/editor/render';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
-import { views } from '../components/blocks/views.ts';
-import { CaseStudyArticle } from '../components/case-study-article.tsx';
+import { views } from '@/components/blocks/views.ts';
+import { CaseStudyArticle } from '@/components/case-study-article.tsx';
 
 const tenantId = '3f6d2a9e-8b1c-4e7a-9d05-6c2b7e1f4a01';
 const paragraph = { id: 'note', type: 'paragraph', props: {}, fields: { text: 'Shipped' } };

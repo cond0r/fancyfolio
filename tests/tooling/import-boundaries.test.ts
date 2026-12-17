@@ -89,7 +89,7 @@ describe('server-only and editor import bans', { timeout: 30_000 }, () => {
     it('passes the imports the web needs and local api and db folders', () => {
       expectAllowed(
         `${web}/lib/sub/fixture.ts`,
-        "import { healthResponse } from '@fancyfolio/contracts';\nimport { createAuthClient } from 'better-auth/react';\nimport { hc } from 'hono/client';\nimport Link from 'next/link';\nimport * as api from '../api';\nimport { db } from '../db/client.ts';\n\nexport const used = [healthResponse, createAuthClient, hc, Link, api, db];\n",
+        "import { healthResponse } from '@fancyfolio/contracts';\nimport { createAuthClient } from 'better-auth/react';\nimport { hc } from 'hono/client';\nimport Link from 'next/link';\nimport * as api from '@/api';\nimport { db } from '@/db/client.ts';\n\nexport const used = [healthResponse, createAuthClient, hc, Link, api, db];\n",
       );
     });
 

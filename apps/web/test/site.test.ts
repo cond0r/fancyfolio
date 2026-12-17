@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { serializeJsonLd } from '../lib/serialize-json-ld.ts';
-import { pageMetadata, personJsonLd } from '../lib/site-meta.ts';
+import { serializeJsonLd } from '@/lib/serialize-json-ld.ts';
+import { pageMetadata, personJsonLd } from '@/lib/site-meta.ts';
 
 const cache = vi.hoisted(() => ({ life: [] as string[], tags: [] as string[] }));
 
@@ -10,7 +10,7 @@ vi.mock('next/cache', () => ({
   cacheTag: (...tags: string[]) => cache.tags.push(...tags),
 }));
 
-const { default: SiteHome, generateMetadata } = await import('../app/sites/[site]/page.tsx');
+const { default: SiteHome, generateMetadata } = await import('@/app/sites/[site]/page.tsx');
 
 const tenantId = '7d1f0a52-3c4b-4e7a-9a51-2f6c8d0e1b93';
 const profile = { displayName: 'Ines Duarte', headline: 'Platform engineer', location: 'Porto' };

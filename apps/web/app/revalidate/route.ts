@@ -1,8 +1,8 @@
 import { parseEnv, siteKey } from '@fancyfolio/contracts';
 import { revalidateTag } from 'next/cache';
 import * as v from 'valibot';
-import { revalidateEnv } from '../../env.ts';
-import { verifySignature } from '../../lib/signature.ts';
+import { revalidateEnv } from '@/env.ts';
+import { verifySignature } from '@/lib/signature.ts';
 
 const maxBodyBytes = 2048;
 const tenantTag = /^tenant:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;

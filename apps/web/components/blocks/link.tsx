@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { safeHref } from '../../lib/safe-href.ts';
+import { safeHref } from '@/lib/safe-href.ts';
 
 export function LinkView({ href, children }: { href?: string | null; children: ReactNode }) {
   const safe = safeHref(href);

@@ -11,10 +11,10 @@ import {
   markdownOf as exported,
   imports,
   storedOf,
-} from '../app/_home/components.ts';
-import { body } from '../app/_home/fixture.ts';
-import { Metric } from '../components/blocks/metric.tsx';
-import { views } from '../components/blocks/views.ts';
+} from '@/app/_home/components.ts';
+import { body } from '@/app/_home/fixture.ts';
+import { Metric } from '@/components/blocks/metric.tsx';
+import { views } from '@/components/blocks/views.ts';
 
 describe('the home editor', () => {
   const initialDoc = storedOf(body);

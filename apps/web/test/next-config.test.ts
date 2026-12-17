@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import config from '../next.config.ts';
+import config from '@/next.config.ts';
 
 afterEach(() => {
   vi.unstubAllEnvs();

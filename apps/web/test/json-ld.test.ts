@@ -1,8 +1,8 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { JsonLd } from '../lib/json-ld.tsx';
-import { serializeJsonLd } from '../lib/serialize-json-ld.ts';
+import { JsonLd } from '@/lib/json-ld.tsx';
+import { serializeJsonLd } from '@/lib/serialize-json-ld.ts';
 
 describe('serializeJsonLd', () => {
   it('escapes <, >, &, U+2028 and U+2029 as JSON unicode escapes', () => {

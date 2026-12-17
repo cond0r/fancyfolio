@@ -2,9 +2,9 @@ import type { SiteBundle } from '@fancyfolio/contracts';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { CaseStudyCards } from '../components/portfolio/case-study-cards.tsx';
-import { ProjectList } from '../components/portfolio/projects.tsx';
-import { Timeline } from '../components/portfolio/timeline.tsx';
+import { CaseStudyCards } from '@/components/portfolio/case-study-cards.tsx';
+import { ProjectList } from '@/components/portfolio/projects.tsx';
+import { Timeline } from '@/components/portfolio/timeline.tsx';
 
 type Experience = SiteBundle['experiences'][number];
 

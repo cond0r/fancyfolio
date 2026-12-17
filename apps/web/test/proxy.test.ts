@@ -1,6 +1,6 @@
 import { NextRequest } from 'next/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { proxy } from '../proxy.ts';
+import { proxy } from '@/proxy.ts';
 
 function outcome(host: string, path: string, forwardedHost?: string) {
   const headers = new Headers({ host });

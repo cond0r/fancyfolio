@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { configDefaults, defineConfig } from 'vitest/config';
 
 const revalidateEnv = { REVALIDATE_SECRET: 'unused-revalidate-secret-Z7-0123456789abcdef' };
@@ -39,6 +40,7 @@ export default defineConfig({
         },
       },
       {
+        resolve: { alias: { '@': fileURLToPath(new URL('./apps/web', import.meta.url)) } },
         test: {
           name: 'web',
           root: 'apps/web',

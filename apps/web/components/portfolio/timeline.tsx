@@ -1,5 +1,5 @@
 import type { SiteBundle } from '@fancyfolio/contracts';
-import { MarkdownBody } from '../../lib/markdown.tsx';
+import { MarkdownBody } from '@/lib/markdown.tsx';
 
 type Experience = SiteBundle['experiences'][number];
 

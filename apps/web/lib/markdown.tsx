@@ -2,8 +2,8 @@ import { colors, remarkDialect, remarkDirectiveAllowlist } from '@fancyfolio/edi
 import { parseEntities } from 'parse-entities';
 import Markdown, { type Components, type Options } from 'react-markdown';
 import rehypeSanitize, { defaultSchema, type Options as Schema } from 'rehype-sanitize';
-import { LinkView } from '../components/blocks/link.tsx';
-import { CodeBlock, Heading, List, Quote } from '../components/blocks/prose.tsx';
+import { LinkView } from '@/components/blocks/link.tsx';
+import { CodeBlock, Heading, List, Quote } from '@/components/blocks/prose.tsx';
 import { safeHref } from './safe-href.ts';
 
 const sanitizeSchema: Schema = {

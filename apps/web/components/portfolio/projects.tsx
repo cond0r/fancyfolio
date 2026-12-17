@@ -1,5 +1,5 @@
 import type { SiteBundle } from '@fancyfolio/contracts';
-import { LinkView } from '../blocks/link.tsx';
+import { LinkView } from '@/components/blocks/link.tsx';
 
 export function ProjectList({ projects }: { projects: SiteBundle['projects'] }) {
   if (projects.length === 0) return null;

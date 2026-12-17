@@ -1,6 +1,6 @@
 import type { SiteBundle } from '@fancyfolio/contracts';
-import { siteName } from '../../lib/site-meta.ts';
-import { LinkView } from '../blocks/link.tsx';
+import { LinkView } from '@/components/blocks/link.tsx';
+import { siteName } from '@/lib/site-meta.ts';
 
 export function ProfileHeader({ site }: { site: SiteBundle }) {
   const { headline, location, links } = site.profile;

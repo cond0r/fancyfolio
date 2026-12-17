@@ -7,7 +7,7 @@ vi.mock('next/cache', () => ({
   cacheTag: (...tags: string[]) => cache.tags.push(...tags),
 }));
 
-const { getCaseStudy } = await import('../lib/api.ts');
+const { getCaseStudy } = await import('@/lib/api.ts');
 
 const tenantId = '3f6d2a9e-8b1c-4e7a-9d05-6c2b7e1f4a01';
 const study = {

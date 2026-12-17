@@ -1,8 +1,8 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { LinkView } from '../components/blocks/link.tsx';
-import { safeHref } from '../lib/safe-href.ts';
+import { LinkView } from '@/components/blocks/link.tsx';
+import { safeHref } from '@/lib/safe-href.ts';
 
 function link(href: string | null | undefined, children: string): string {
   return renderToStaticMarkup(createElement(LinkView, { href, children }));

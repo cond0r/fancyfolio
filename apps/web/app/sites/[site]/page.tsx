@@ -2,14 +2,14 @@ import { type SiteBundle, siteKey } from '@fancyfolio/contracts';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import * as v from 'valibot';
-import { CaseStudyCards } from '../../../components/portfolio/case-study-cards.tsx';
-import { ProfileHeader } from '../../../components/portfolio/profile-header.tsx';
-import { ProjectList } from '../../../components/portfolio/projects.tsx';
-import { Timeline } from '../../../components/portfolio/timeline.tsx';
-import { getSite } from '../../../lib/api';
-import { JsonLd } from '../../../lib/json-ld.tsx';
-import { MarkdownBody } from '../../../lib/markdown.tsx';
-import { pageMetadata, personJsonLd, siteName } from '../../../lib/site-meta.ts';
+import { CaseStudyCards } from '@/components/portfolio/case-study-cards.tsx';
+import { ProfileHeader } from '@/components/portfolio/profile-header.tsx';
+import { ProjectList } from '@/components/portfolio/projects.tsx';
+import { Timeline } from '@/components/portfolio/timeline.tsx';
+import { getSite } from '@/lib/api';
+import { JsonLd } from '@/lib/json-ld.tsx';
+import { MarkdownBody } from '@/lib/markdown.tsx';
+import { pageMetadata, personJsonLd, siteName } from '@/lib/site-meta.ts';
 
 type Props = { params: Promise<{ site: string }> };
 

@@ -12,8 +12,8 @@ import {
 import type { Doc, OnSave, Presence } from '@fancyfolio/editor/types';
 import { createClient, LiveMap, LiveObject, LiveText, type Room } from '@liveblocks/client';
 import { afterAll, beforeAll, expect, it, onTestFinished, vi } from 'vitest';
+import { joinRoom, liveblocksAdapter, seedOf } from '@/collab/liveblocks.ts';
 import { startLiveblocksDev } from '../../../tests/liveblocks-dev.ts';
-import { joinRoom, liveblocksAdapter, seedOf } from '../collab/liveblocks.ts';
 
 let baseUrl: string;
 let stopDevServer = () => {};

@@ -1,6 +1,6 @@
 import { createHmac } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
-import { verifySignature } from '../lib/signature.ts';
+import { verifySignature } from '@/lib/signature.ts';
 
 const secret = process.env.REVALIDATE_SECRET ?? '';
 const now = 1_760_000_000;

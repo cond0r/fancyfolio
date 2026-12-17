@@ -1,7 +1,7 @@
 import { createHmac } from 'node:crypto';
 import { revalidateTag } from 'next/cache';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { POST } from '../app/revalidate/route.ts';
+import { POST } from '@/app/revalidate/route.ts';
 
 vi.mock('next/cache', () => ({ revalidateTag: vi.fn() }));
 

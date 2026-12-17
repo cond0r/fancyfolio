@@ -5,8 +5,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import Markdown from 'react-markdown';
 import rehypeSanitize from 'rehype-sanitize';
 import { describe, expect, it, vi } from 'vitest';
-import { MarkdownBody } from '../lib/markdown.tsx';
-import { safeHref } from '../lib/safe-href.ts';
+import { MarkdownBody } from '@/lib/markdown.tsx';
+import { safeHref } from '@/lib/safe-href.ts';
 
 vi.mock('react-markdown', async (importOriginal) => {
   const original = await importOriginal<typeof import('react-markdown')>();

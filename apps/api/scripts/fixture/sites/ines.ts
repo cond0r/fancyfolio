@@ -5,12 +5,17 @@ export const ines: SiteFixture = {
   name: 'Ines Duarte',
   password: 'qa-owner-password-not-secret',
   subdomain: 'ines',
+  domain: 'ines.example',
   profile: {
     displayName: 'Ines Duarte',
     headline: 'Product engineer for small online shops',
     location: 'Porto, Portugal',
     bioMd:
       'I build **checkout** and *catalogue* tools for invented shops.\n\nEvery name on this page is [fictional](https://example.com).',
+    links: [
+      { label: 'Code', url: 'https://code.example.test/ines' },
+      { label: 'Email', url: 'mailto:ines@example.test' },
+    ],
   },
   experiences: [
     {

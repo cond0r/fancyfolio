@@ -1,5 +1,6 @@
-import { caseStudies, experiences, profiles, projects } from '@fancyfolio/db';
-import { and, desc, eq } from 'drizzle-orm';
+import { randomBytes } from 'node:crypto';
+import { caseStudies, domains, experiences, profiles, projects } from '@fancyfolio/db';
+import { and, desc, eq, sql } from 'drizzle-orm';
 import { createAuth } from '../../src/auth.ts';
 import { db } from '../../src/db.ts';
 import { claimSite } from '../../src/routes/tenants.ts';
@@ -38,6 +39,15 @@ export async function seedSite(site: SiteFixture): Promise<void> {
       .update(profiles)
       .set(site.profile)
       .where(and(eq(profiles.tenantId, tenantId), eq(profiles.displayName, '')));
+    if (site.domain !== undefined && (await tx.$count(domains)) === 0) {
+      await tx.insert(domains).values({
+        tenantId,
+        hostname: site.domain,
+        challengeToken: randomBytes(32).toString('base64url'),
+        verifiedAt: sql`now()`,
+        checkedAt: sql`now()`,
+      });
+    }
     if ((await tx.$count(experiences)) === 0) {
       await tx.insert(experiences).values(site.experiences.map((row) => ({ ...row, tenantId })));
     }

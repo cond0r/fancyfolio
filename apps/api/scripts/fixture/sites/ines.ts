@@ -52,6 +52,8 @@ export const ines: SiteFixture = {
       published: true,
       bodyMarkdown: `Larkspur Outfitters is an invented outdoor shop. Its checkout took nine steps.
 
+- Cut the form down to **one** page
+
 ## Result
 
 ::metric{value="**3** steps" label="Checkout length"}

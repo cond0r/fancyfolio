@@ -10,7 +10,11 @@ function nodeOf(run: MarkRun | string, safeHref: SafeHref): ReactNode {
   if (mark.href === undefined || !safeHref(mark.href)) {
     return createElement(Fragment, null, ...children);
   }
-  return createElement('a', { href: mark.href, ...markData(mark) }, ...children);
+  return createElement(
+    'a',
+    { href: mark.href, rel: 'nofollow ugc', ...markData(mark) },
+    ...children,
+  );
 }
 
 export function renderInline(text: string, marks: readonly Mark[], safeHref: SafeHref): ReactNode {

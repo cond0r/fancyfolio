@@ -1,6 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 
-async function visit(page: Page, site: string): Promise<string[]> {
+async function visit(page: Page, site: string, path = '/'): Promise<string[]> {
   const host = `${site}.localhost:3200`;
   const problems: string[] = [];
   page.on('console', (message) => {
@@ -14,9 +14,23 @@ async function visit(page: Page, site: string): Promise<string[]> {
   page.on('request', (request) => {
     if (new URL(request.url()).host !== host) problems.push(`request: ${request.url()}`);
   });
-  expect((await page.goto(`http://${host}/`))?.status()).toBe(200);
+  expect((await page.goto(`http://${host}${path}`))?.status()).toBe(200);
   await page.waitForLoadState('networkidle');
   return problems;
+}
+
+async function expectInert(page: Page, hrefs: string[]) {
+  const main = page.locator('main');
+  await expect(
+    main.locator('img, svg, iframe, script:not([type="application/ld+json"])'),
+  ).toHaveCount(0);
+  const attributes = await main
+    .locator('*')
+    .evaluateAll((nodes) => nodes.flatMap((node) => node.getAttributeNames()));
+  expect(attributes.filter((name) => name === 'style' || name.startsWith('on'))).toEqual([]);
+  expect(
+    await main.locator('[href]').evaluateAll((links) => links.map((a) => a.getAttribute('href'))),
+  ).toEqual(hrefs);
 }
 
 async function jsonLd(page: Page) {
@@ -92,17 +106,56 @@ test('a hostile tenant home renders inert and reads its payloads literally', asy
   const problems = await visit(page, 'mallory');
   await expect(page).toHaveTitle(payload);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(payload);
-  const main = page.locator('main');
-  await expect(
-    main.locator('img, svg, iframe, script:not([type="application/ld+json"])'),
-  ).toHaveCount(0);
-  const attributes = await main
-    .locator('*')
-    .evaluateAll((nodes) => nodes.flatMap((node) => node.getAttributeNames()));
-  expect(attributes.filter((name) => name === 'style' || name.startsWith('on'))).toEqual([]);
-  expect(
-    await main.locator('[href]').evaluateAll((links) => links.map((a) => a.getAttribute('href'))),
-  ).toEqual(['https://code.example.test/mallory', '/case-studies/hostile-card']);
+  await expectInert(page, ['https://code.example.test/mallory', '/case-studies/hostile-card']);
   expect((await jsonLd(page)).name).toBe(payload);
+  expect(problems).toEqual([]);
+});
+
+test('a case-study card opens its published case study, rendered from its blocks', async ({
+  page,
+}) => {
+  const problems = await visit(page, 'ines');
+  await page.getByRole('region', { name: 'Case studies' }).getByRole('link').click();
+  await expect(page).toHaveURL('http://ines.localhost:3200/case-studies/larkspur-checkout');
+  const main = page.locator('main');
+  const summary = 'How an invented shop lost six checkout steps.';
+  await expect(main.getByRole('link', { name: '← Ines Duarte' })).toHaveAttribute('href', '/');
+  await expect(main.locator('h1, h1 + p, h2, figure strong, aside')).toHaveText([
+    'A three-step checkout for Larkspur Outfitters',
+    summary,
+    'Result',
+    '3',
+    'The shop and its numbers are invented.',
+  ]);
+  await expect(page).toHaveTitle('A three-step checkout for Larkspur Outfitters – Ines Duarte');
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+    'href',
+    'https://ines.example/case-studies/larkspur-checkout',
+  );
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', summary);
+  expect(problems).toEqual([]);
+});
+
+test('only the exact slug of a published case study of the site resolves', async ({ page }) => {
+  for (const slug of [
+    'Larkspur-checkout',
+    'larkspur',
+    'larkspur-checkout-x',
+    'quillfern-search',
+    'saffron-builds',
+    '_',
+  ]) {
+    const res = await page.goto(`http://ines.localhost:3200/case-studies/${slug}`);
+    expect(res?.status(), slug).toBe(404);
+    expect(await page.content()).not.toMatch(/three-step checkout|Search for Quillfern|Ten-minute/);
+  }
+});
+
+test('a hostile case study renders inert and reads its payloads literally', async ({ page }) => {
+  const title = '<img src=x onerror=alert(1)>';
+  const problems = await visit(page, 'mallory', '/case-studies/hostile-card');
+  await expect(page).toHaveTitle(`${title} – </title><script>alert(1)</script>`);
+  await expect(page.locator('h1, h1 + p')).toHaveText([title, '<script>alert(1)</script>']);
+  await expectInert(page, ['/']);
   expect(problems).toEqual([]);
 });

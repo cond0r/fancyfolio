@@ -34,11 +34,19 @@ test('the site home renders blocking on demand; the build reads no API', () => {
     renderingMode: 'PARTIALLY_STATIC',
     compute: 'blocking',
   });
-  expect(Object.keys(routes).filter((route) => route.startsWith('/sites/'))).toEqual(['/sites/_']);
-  expect(JSON.parse(readBuildFile('server', 'app', 'sites', '_.meta')).status).toBe(404);
+  expect(Object.keys(routes).filter((route) => route.startsWith('/sites/'))).toEqual([
+    '/sites/_',
+    '/sites/_/case-studies/_',
+  ]);
+  for (const meta of [['_.meta'], ['_', 'case-studies', '_.meta']]) {
+    expect(JSON.parse(readBuildFile('server', 'app', 'sites', ...meta)).status).toBe(404);
+  }
 });
 
-for (const [dir, page] of [[['sites', '[site]'], '/sites/[site]/page']] as const) {
+for (const [dir, page] of [
+  [['sites', '[site]'], '/sites/[site]/page'],
+  [['sites', '[site]', 'case-studies', '[slug]'], '/sites/[site]/case-studies/[slug]/page'],
+] as const) {
   test(`${page} ships no client module of its own`, () => {
     const source = readBuildFile('server', 'app', ...dir, 'page_client-reference-manifest.js');
     const start = source.indexOf('{', source.indexOf(`["${page}"]`));

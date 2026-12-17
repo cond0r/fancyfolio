@@ -29,6 +29,10 @@ process.env.DATABASE_URL = urls.app;
 process.env.AUTH_DATABASE_URL = urls.auth;
 const { seedSite } = await import('../../apps/api/scripts/fixture/seed.ts');
 const { ines } = await import('../../apps/api/scripts/fixture/sites/ines.ts');
-await step(`seed ${name}`, () => seedSite(ines));
+const { noor } = await import('../../apps/api/scripts/fixture/sites/noor.ts');
+const { mallory } = await import('../../apps/api/scripts/fixture/sites/mallory.ts');
+for (const site of [ines, noor, mallory]) {
+  await step(`seed ${site.subdomain} into ${name}`, () => seedSite(site));
+}
 console.log(`Seeded ${name}.`);
 process.exit(0);

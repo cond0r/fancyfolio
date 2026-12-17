@@ -28,7 +28,14 @@ export type SiteFixture = {
   name: string;
   password: string;
   subdomain: string;
-  profile: { displayName: string; headline: string; location: string; bioMd: string };
+  domain?: string;
+  profile: {
+    displayName: string;
+    headline: string;
+    location: string;
+    bioMd: string;
+    links?: { label: string; url: string }[];
+  };
   experiences: FixtureExperience[];
   projects: FixtureProject[];
   caseStudies: FixtureCaseStudy[];

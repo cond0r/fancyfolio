@@ -10,7 +10,7 @@ vi.mock('next/cache', () => ({
   cacheTag: (...tags: string[]) => cache.tags.push(...tags),
 }));
 
-const { default: SiteHome } = await import('../app/sites/[site]/page.tsx');
+const { default: SiteHome, generateMetadata } = await import('../app/sites/[site]/page.tsx');
 
 const tenantId = '7d1f0a52-3c4b-4e7a-9a51-2f6c8d0e1b93';
 const profile = { displayName: 'Ines Duarte', headline: 'Platform engineer', location: 'Porto' };
@@ -48,7 +48,7 @@ describe('the site home', () => {
   it('renders the profile header from the uncached API read, tagged by site and tenant', async () => {
     const fetch = answer(200, bundle);
     expect(renderToStaticMarkup(await render('ines.example'))).toBe(
-      '<main class="mx-auto max-w-2xl px-6 py-24"><header><h1 class="text-4xl font-semibold tracking-tight">Ines Duarte</h1><p class="mt-4 text-lg text-neutral-600">Platform engineer</p><p class="mt-1 text-neutral-500">Porto</p></header></main>',
+      '<main class="py-24"><div class="mx-auto max-w-3xl px-6"><header><h1 class="text-4xl font-semibold tracking-tight">Ines Duarte</h1><p class="mt-4 text-lg text-neutral-600">Platform engineer</p><p class="mt-1 text-neutral-500">Porto</p></header></div><script type="application/ld+json">{"@context":"https://schema.org","@type":"Person","name":"Ines Duarte","jobTitle":"Platform engineer","url":"https://ines.fancyfolio.test/"}</script></main>',
     );
     const [url, init] = fetch.mock.calls[0] ?? [];
     expect(url?.href).toBe('http://127.0.0.1:3201/api/v1/sites/ines.example');
@@ -67,7 +67,7 @@ describe('the site home', () => {
     ];
     answer(200, { ...bundle, profile: { ...bundle.profile, displayName: '', links } });
     expect(renderToStaticMarkup(await render('ines'))).toBe(
-      '<main class="mx-auto max-w-2xl px-6 py-24"><header><h1 class="text-4xl font-semibold tracking-tight">ines</h1><p class="mt-4 text-lg text-neutral-600">Platform engineer</p><p class="mt-1 text-neutral-500">Porto</p><ul class="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-sm"><li><a href="https://code.example.test/ines" rel="nofollow ugc" class="underline underline-offset-2">Code</a></li><li>&lt;b&gt;x&lt;/b&gt;</li></ul></header></main>',
+      '<main class="py-24"><div class="mx-auto max-w-3xl px-6"><header><h1 class="text-4xl font-semibold tracking-tight">ines</h1><p class="mt-4 text-lg text-neutral-600">Platform engineer</p><p class="mt-1 text-neutral-500">Porto</p><ul class="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-sm"><li><a href="https://code.example.test/ines" rel="nofollow ugc" class="underline underline-offset-2">Code</a></li><li>&lt;b&gt;x&lt;/b&gt;</li></ul></header></div><script type="application/ld+json">{"@context":"https://schema.org","@type":"Person","name":"ines","jobTitle":"Platform engineer","url":"https://ines.fancyfolio.test/","sameAs":["https://code.example.test/ines"]}</script></main>',
     );
   });
 
@@ -90,6 +90,19 @@ describe('the site home', () => {
     answer(status, body);
     await expect(render('ines')).rejects.toThrow(new Error(message));
   });
+
+  it.each([
+    [200, 'Platform engineer', ['Ines Duarte', 'Platform engineer']],
+    [200, '', ['Ines Duarte', 'Portfolio of Ines Duarte']],
+    [404, '', [undefined, undefined]],
+  ])(
+    'titles the home when the API answers %i with headline %j',
+    async (status, headline, named) => {
+      answer(status, { ...bundle, profile: { ...bundle.profile, headline } });
+      const metadata = await generateMetadata({ params: Promise.resolve({ site: 'ines' }) });
+      expect([metadata.title, metadata.description]).toEqual(named);
+    },
+  );
 
   it.each([undefined, 'ftp://127.0.0.1'])('refuses API_URL=%j before any read', async (value) => {
     const fetch = answer(200, bundle);

@@ -1,7 +1,7 @@
 import { siteKey } from '@fancyfolio/contracts';
 import { notFound } from 'next/navigation';
 import * as v from 'valibot';
-import { ProfileHeader } from '../../../components/profile-header.tsx';
+import { ProfileHeader } from '../../../components/portfolio/profile-header.tsx';
 import { getSite } from '../../../lib/api';
 
 export const ensureStatic = 'navigation';

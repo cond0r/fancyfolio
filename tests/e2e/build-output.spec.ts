@@ -28,10 +28,10 @@ test('the landing page is prerendered static', () => {
   expect(routes['/']).toMatchObject({ compute: 'static', response: 'complete' });
 });
 
-test('the dashboard and auth shells are prerendered', () => {
+test('the dashboard, onboarding and auth shells are prerendered', () => {
   const { routes } = JSON.parse(readBuildFile('prerender-manifest.json'));
   expect(Object.keys(routes)).toEqual(
-    expect.arrayContaining(['/dashboard', '/sign-in', '/sign-up']),
+    expect.arrayContaining(['/dashboard', '/onboarding', '/sign-in', '/sign-up']),
   );
 });
 

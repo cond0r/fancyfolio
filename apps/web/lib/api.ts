@@ -11,11 +11,22 @@ import { cacheLife, cacheTag } from 'next/cache';
 import * as v from 'valibot';
 import { apiEnv } from '@/env.ts';
 
-export function apiFetch(path: string): Promise<Response> {
+export type ApiInit = {
+  method?: 'GET' | 'POST' | 'PUT' | 'DELETE';
+  body?: BodyInit;
+  headers?: HeadersInit;
+};
+
+export function apiFetch(path: string, init: ApiInit = {}): Promise<Response> {
   const { API_URL, ROOT_DOMAIN } = parseEnv(apiEnv, process.env);
+  const headers = new Headers(init.headers);
+  headers.set('x-forwarded-host', ROOT_DOMAIN);
   return fetch(new URL(path, API_URL), {
+    method: init.method ?? 'GET',
+    body: init.body,
     cache: 'no-store',
-    headers: { 'x-forwarded-host': ROOT_DOMAIN },
+    redirect: 'error',
+    headers: Object.fromEntries(headers),
     signal: AbortSignal.timeout(5_000),
   });
 }

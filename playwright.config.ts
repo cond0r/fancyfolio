@@ -41,7 +41,9 @@ export default defineConfig({
         BETTER_AUTH_SECRET: 'unused-auth-secret-Z7-0123456789abcdef',
         BETTER_AUTH_URL: 'http://localhost:3200',
         CLIENT_IP_HEADER: 'x-forwarded-for',
-        SIGNUP_ALLOWLIST: 'ada@invited.example.test',
+        SIGNUP_ALLOWLIST: ['ada', 'lena', 'kai']
+          .map((name) => `${name}@invited.example.test`)
+          .join(','),
         WEB_URL: 'http://localhost:3200',
         REVALIDATE_SECRET: 'e2e-revalidate-secret-Z7-0123456789abcdef',
         ROOT_DOMAIN: 'localhost',

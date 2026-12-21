@@ -1,10 +1,10 @@
 import { expect, type Page, test } from '@playwright/test';
+import { owner, signIn } from './sign-in.ts';
 
 const SIGN_IN_FAILED = 'Email or password is incorrect.';
 const SIGN_UP_FAILED =
   'This email and password cannot be used to sign up. Sign-up is by invitation.';
 const UNAVAILABLE = 'The service is unavailable right now. Try again later.';
-const owner = { email: 'qa-owner@example.test', password: 'qa-owner-password-not-secret' };
 
 async function signUp(page: Page, name: string, email: string, password: string) {
   await page.goto('/sign-up');
@@ -12,13 +12,6 @@ async function signUp(page: Page, name: string, email: string, password: string)
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Create account' }).click();
-}
-
-async function signIn(page: Page, email: string, password: string) {
-  await page.goto('/sign-in');
-  await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Password').fill(password);
-  await page.getByRole('button', { name: 'Sign in' }).click();
 }
 
 function alert(page: Page) {

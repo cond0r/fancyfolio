@@ -10,8 +10,8 @@ type ReturnTo = '/onboarding' | `/dashboard${string}`;
 type Owner = { email: string; tenant: TenantResponse };
 
 export async function callApi(path: `/api/v1/${string}`, init: ApiInit = {}): Promise<Response> {
-  const { BETTER_AUTH_URL } = parseEnv(sessionEnv, process.env);
   const cookie = (await headers()).get('cookie');
+  const { BETTER_AUTH_URL } = parseEnv(sessionEnv, process.env);
   const sent = new Headers(init.headers);
   sent.delete('cookie');
   if (cookie !== null) sent.set('cookie', cookie);

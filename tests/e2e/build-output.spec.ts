@@ -28,6 +28,13 @@ test('the landing page is prerendered static', () => {
   expect(routes['/']).toMatchObject({ compute: 'static', response: 'complete' });
 });
 
+test('the dashboard and auth shells are prerendered', () => {
+  const { routes } = JSON.parse(readBuildFile('prerender-manifest.json'));
+  expect(Object.keys(routes)).toEqual(
+    expect.arrayContaining(['/dashboard', '/sign-in', '/sign-up']),
+  );
+});
+
 test('the site home renders blocking on demand; the build reads no API', () => {
   const { routes, dynamicRoutes } = JSON.parse(readBuildFile('prerender-manifest.json'));
   expect(dynamicRoutes['/sites/[site]']).toMatchObject({

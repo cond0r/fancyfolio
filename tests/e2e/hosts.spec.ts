@@ -17,6 +17,8 @@ test.describe('the proxy behind vercel dev', () => {
     ['api.localhost:3200', '/', 404, undefined],
     ['a.b.localhost:3200', '/', 404, undefined],
     ['ines.localhost:3200', '/%2e%2e/dashboard', 404, undefined],
+    ['ines.localhost:3200', '/dashboard', 404, undefined],
+    ['ines.localhost:3200', '/sign-in', 404, undefined],
     ['ines.localhost:3200', '/', 200, undefined],
   ] as const) {
     test(`answers ${status} with the security headers for ${path} on ${host}`, async ({

@@ -79,6 +79,13 @@ describe('callApi', () => {
       ...sent,
     });
   });
+
+  it('reads the request before the env, so a prerender postpones without BETTER_AUTH_URL', async () => {
+    vi.stubEnv('BETTER_AUTH_URL', undefined);
+    const postponed = new Error('postponed');
+    vi.mocked(headers).mockRejectedValueOnce(postponed);
+    await expect(callApi('/api/v1/me')).rejects.toBe(postponed);
+  });
 });
 
 describe('getMe', () => {

@@ -12,6 +12,7 @@ export const NOT_FOUND = 'This item no longer exists. Reload the page.';
 export type FieldErrors = Partial<Record<string, string>>;
 export type WriteResult = { error: string | null; fieldErrors: FieldErrors };
 export type FormState<Values> = WriteResult & { values: Values };
+export type NewFormState<Values> = FormState<Values> & { idempotencyKey: string };
 
 type OwnPath = `/api/v1/me${string}`;
 type Write = {
@@ -31,6 +32,16 @@ export function field(form: FormData, name: string): string {
 
 export function fieldList(form: FormData, name: string): string[] {
   return form.getAll(name).map((value) => (typeof value === 'string' ? value : ''));
+}
+
+export function createKey<Values>(
+  previous: NewFormState<Values>,
+  form: FormData,
+  typed: Values,
+): string {
+  const editedRetry =
+    previous.error !== null && JSON.stringify(previous.values) !== JSON.stringify(typed);
+  return editedRetry ? crypto.randomUUID() : field(form, 'idempotencyKey');
 }
 
 export function isItemId(id: string): boolean {

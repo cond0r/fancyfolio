@@ -1,6 +1,5 @@
 import { refresh } from 'next/cache';
-import { headers } from 'next/headers';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   createExperience,
   deleteExperience,
@@ -8,6 +7,7 @@ import {
   updateExperience,
 } from '@/app/(app)/dashboard/experiences/actions.ts';
 import { FAILED, NOT_FOUND } from '@/lib/dashboard.ts';
+import { answer, changed, forged, form, token, useActionEnv, write } from './action-fixtures.ts';
 
 vi.mock('next/headers', () => ({ headers: vi.fn() }));
 vi.mock('next/cache', () => ({ refresh: vi.fn() }));
@@ -17,16 +17,9 @@ vi.mock('next/navigation', () => ({
   }),
 }));
 
-const cookie = 'better-auth.session_token=tok-1';
 const id = '5d1c2b3a-4e5f-4a6b-8c7d-9e0f1a2b3c4d';
-const token = '2026-10-13 10:00:00.123456+00';
 const key = 'c0ffee00-0000-4000-8000-000000000001';
-const changed = 'Changed elsewhere; reload and try again';
 const items = 'http://127.0.0.1:3201/api/v1/me/experiences';
-const me = {
-  email: 'ines.owner@example.test',
-  tenant: { id: '3f6d2a9e-8b1c-4e7a-9d05-6c2b7e1f4a01', subdomain: 'ines' },
-};
 const typed: ExperienceValues = {
   company: 'Harbor Analytics',
   role: 'Data engineer',
@@ -47,52 +40,7 @@ const blank: ExperienceValues = {
 const previous = { error: null, fieldErrors: {}, values: blank, idempotencyKey: key };
 const saved = { ...typed, id, endsOn: null, updatedAt: '2026-10-13 10:05:00.5+00' };
 
-function form(values: Partial<ExperienceValues>, extra: [string, string][] = []) {
-  const data = new FormData();
-  for (const [name, value] of [...Object.entries(values), ...extra]) data.append(name, value);
-  return data;
-}
-
-const forged: [string, string][] = [
-  ['tenantId', '00000000-0000-4000-8000-000000000000'],
-  ['tenant_id', '00000000-0000-4000-8000-000000000000'],
-  ['__proto__', '{"admin":true}'],
-];
-
-function answer(status: number, body: unknown, meStatus = 200) {
-  const fetch = vi.fn(async (url: URL, _init: RequestInit) =>
-    url.pathname === '/api/v1/me'
-      ? Response.json(meStatus === 200 ? me : { error: 'Unauthorized', requestId: 'r1' }, {
-          status: meStatus,
-        })
-      : Response.json(body, { status }),
-  );
-  vi.stubGlobal('fetch', fetch);
-  return fetch;
-}
-
-function write(fetch: ReturnType<typeof answer>) {
-  const [url, init] = fetch.mock.calls[1] ?? [];
-  return {
-    url: url?.href,
-    method: init?.method,
-    body: init?.body,
-    headers: new Headers(init?.headers),
-  };
-}
-
-beforeEach(() => {
-  vi.stubEnv('API_URL', 'http://127.0.0.1:3201');
-  vi.stubEnv('ROOT_DOMAIN', 'fancyfolio.test');
-  vi.stubEnv('BETTER_AUTH_URL', 'http://localhost:3200');
-  vi.mocked(headers).mockResolvedValue(new Headers({ cookie }) as never);
-});
-
-afterEach(() => {
-  vi.clearAllMocks();
-  vi.unstubAllEnvs();
-  vi.unstubAllGlobals();
-});
+useActionEnv();
 
 describe('createExperience', () => {
   it('posts only the contract fields with an empty end as null and the form key, then refreshes', async () => {

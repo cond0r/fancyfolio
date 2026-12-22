@@ -13,6 +13,9 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
           Fancyfolio
         </Link>
         <nav aria-label="Dashboard" className="flex items-center gap-4">
+          <Link href="/dashboard/profile" className="text-sm hover:underline">
+            Profile
+          </Link>
           <SignOutButton />
         </nav>
       </header>

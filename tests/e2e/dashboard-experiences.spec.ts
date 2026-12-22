@@ -1,43 +1,17 @@
-import {
-  type Browser,
-  type BrowserContextOptions,
-  expect,
-  type Page,
-  test,
-} from '@playwright/test';
-import { signIn } from './sign-in.ts';
+import { expect, type Page, test } from '@playwright/test';
+import { baseURL, CONFLICT, INVALID, NOT_FOUND, ownerPage } from './owner-page.ts';
 
-const noor = { email: 'qa-other@example.test', password: 'qa-other-password-not-secret' };
-const baseURL = 'http://localhost:3200';
-const experiencesPage = `${baseURL}/dashboard/experiences`;
-const publicHome = 'http://noor.localhost:3200/';
-const CONFLICT = 'Changed elsewhere; reload and try again';
-const NOT_FOUND = 'This item no longer exists. Reload the page.';
-const INVALID = 'Some values were refused. Check the marked fields.';
+const {
+  url: experiencesPage,
+  asNoor,
+  submit,
+  fill,
+  itemOf,
+  save,
+  publicHomeOf,
+} = ownerPage('/dashboard/experiences', (scope, label) => scope.getByLabel(label, { exact: true }));
 
 type Values = Partial<Record<'Company' | 'Role' | 'Location' | 'Starts' | 'Ends', string>>;
-
-let session: BrowserContextOptions['storageState'];
-
-async function asNoor(browser: Browser) {
-  const context = await browser.newContext({ baseURL, storageState: session });
-  const page = await context.newPage();
-  await page.goto(experiencesPage);
-  return page;
-}
-
-async function submit(page: Page, scope: ReturnType<Page['getByRole']>, button: string) {
-  const answered = page.waitForResponse(
-    (response) => response.request().method() === 'POST' && response.url() === experiencesPage,
-  );
-  await scope.getByRole('button', { name: button, exact: true }).click();
-  await answered;
-}
-
-async function fill(scope: ReturnType<Page['getByRole']>, values: Values) {
-  for (const [label, value] of Object.entries(values))
-    await scope.getByLabel(label, { exact: true }).fill(value);
-}
 
 async function add(page: Page, values: Values) {
   const form = page.getByRole('region', { name: 'Add an experience' });
@@ -47,20 +21,8 @@ async function add(page: Page, values: Values) {
   await expect(form.getByLabel('Company')).toHaveValue('');
 }
 
-function itemOf(page: Page, company: string) {
-  return page.getByRole('article', { name: company, exact: true });
-}
-
-async function save(page: Page, company: string, values: Values) {
-  const item = itemOf(page, company);
-  await fill(item, values);
-  await submit(page, item, 'Save');
-}
-
-async function publicTimeline(browser: Browser) {
-  const visitor = await browser.newPage();
-  expect((await visitor.goto(publicHome))?.status()).toBe(200);
-  return visitor.getByRole('region', { name: 'Experience' });
+async function publicTimeline(browser: Parameters<typeof asNoor>[0]) {
+  return (await publicHomeOf(browser)).getByRole('region', { name: 'Experience' });
 }
 
 test('a signed-out visit to the experiences page signs in first', async ({ page }) => {
@@ -68,15 +30,7 @@ test('a signed-out visit to the experiences page signs in first', async ({ page 
   await page.waitForURL(`${baseURL}/sign-in?next=%2Fdashboard%2Fexperiences`);
 });
 
-test.describe('signed in once as the seeded owner', () => {
-  test.beforeAll(async ({ browser }) => {
-    const page = await browser.newPage({ baseURL });
-    await signIn(page, noor.email, noor.password);
-    await page.waitForURL(`${baseURL}/dashboard`);
-    session = await page.context().storageState();
-    await page.context().close();
-  });
-
+test.describe('signed in as the seeded owner', () => {
   test('two adds from the nav make two items and both reach the public timeline', async ({
     browser,
   }) => {

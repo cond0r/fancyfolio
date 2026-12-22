@@ -9,7 +9,12 @@ export default defineConfig({
   forbidOnly: Boolean(process.env.CI),
   use: { baseURL: 'http://localhost:3200' },
   projects: [
-    { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
+    { name: 'noor-session', testMatch: 'noor-session.setup.ts' },
+    {
+      name: 'chromium',
+      dependencies: ['noor-session'],
+      use: { ...devices['Desktop Chrome'] },
+    },
     {
       name: 'firefox',
       testMatch: 'editor/**',

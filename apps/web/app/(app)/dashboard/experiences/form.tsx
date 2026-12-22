@@ -5,6 +5,7 @@ import { useActionState } from 'react';
 import { SubmitButton } from '@/components/submit-button.tsx';
 import { TextField } from '@/components/text-field.tsx';
 import type { FieldErrors } from '@/lib/dashboard.ts';
+import { Alert, ItemVersion } from '../item-form.tsx';
 import {
   createExperience,
   deleteExperience,
@@ -20,15 +21,6 @@ const empty: ExperienceValues = {
   endsOn: '',
   summaryMd: '',
 };
-
-function Alert({ error }: { error: string | null }) {
-  if (error === null) return null;
-  return (
-    <p role="alert" className="text-sm text-red-700">
-      {error}
-    </p>
-  );
-}
 
 function ExperienceFields({
   values,
@@ -93,15 +85,6 @@ export function NewExperienceForm({ idempotencyKey }: { idempotencyKey: string }
       <Alert error={state.error} />
       <SubmitButton label="Add experience" pendingLabel="Adding…" />
     </form>
-  );
-}
-
-function ItemVersion({ item }: { item: ExperienceResponse }) {
-  return (
-    <>
-      <input type="hidden" name="id" value={item.id} />
-      <input type="hidden" name="updatedAt" value={item.updatedAt} />
-    </>
   );
 }
 

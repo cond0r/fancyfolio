@@ -1,8 +1,8 @@
 import { refresh } from 'next/cache';
-import { headers } from 'next/headers';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { type ProfileValues, saveProfile } from '@/app/(app)/dashboard/profile/actions.ts';
 import { INVALID } from '@/lib/dashboard.ts';
+import { answer, changed, forged, form, token, useActionEnv, write } from './action-fixtures.ts';
 
 vi.mock('next/headers', () => ({ headers: vi.fn() }));
 vi.mock('next/cache', () => ({ refresh: vi.fn() }));
@@ -12,13 +12,6 @@ vi.mock('next/navigation', () => ({
   }),
 }));
 
-const cookie = 'better-auth.session_token=tok-1';
-const token = '2026-10-13 10:00:00.123456+00';
-const changed = 'Changed elsewhere; reload and try again';
-const me = {
-  email: 'ines.owner@example.test',
-  tenant: { id: '3f6d2a9e-8b1c-4e7a-9d05-6c2b7e1f4a01', subdomain: 'ines' },
-};
 const typed: ProfileValues = {
   displayName: 'Pia Lindqvist',
   headline: 'Platform engineer',
@@ -32,13 +25,7 @@ const typed: ProfileValues = {
 const start: ProfileValues = { displayName: '', headline: '', location: '', bioMd: '', links: [] };
 const previous = { error: null, fieldErrors: {}, values: start };
 
-function form(entries: [string, string][]) {
-  const data = new FormData();
-  for (const [key, value] of entries) data.append(key, value);
-  return data;
-}
-
-const filled = form([
+const filled = form({}, [
   ['displayName', typed.displayName],
   ['headline', typed.headline],
   ['location', typed.location],
@@ -51,34 +38,10 @@ const filled = form([
   ['linkUrl', 'mailto:pia@example.test'],
   ['updatedAt', token],
   ['avatarUrl', 'https://evil.example.test/a.png'],
-  ['tenantId', '00000000-0000-4000-8000-000000000000'],
-  ['__proto__', '{"admin":true}'],
+  ...forged,
 ]);
 
-function answer(status: number, body: unknown, meStatus = 200) {
-  const fetch = vi.fn(async (url: URL, _init: RequestInit) =>
-    url.pathname === '/api/v1/me'
-      ? Response.json(meStatus === 200 ? me : { error: 'Unauthorized', requestId: 'r1' }, {
-          status: meStatus,
-        })
-      : Response.json(body, { status }),
-  );
-  vi.stubGlobal('fetch', fetch);
-  return fetch;
-}
-
-beforeEach(() => {
-  vi.stubEnv('API_URL', 'http://127.0.0.1:3201');
-  vi.stubEnv('ROOT_DOMAIN', 'fancyfolio.test');
-  vi.stubEnv('BETTER_AUTH_URL', 'http://localhost:3200');
-  vi.mocked(headers).mockResolvedValue(new Headers({ cookie }) as never);
-});
-
-afterEach(() => {
-  vi.clearAllMocks();
-  vi.unstubAllEnvs();
-  vi.unstubAllGlobals();
-});
+useActionEnv();
 
 describe('saveProfile', () => {
   it('sends only the contract fields with paired links and the loaded version, then refreshes', async () => {
@@ -89,10 +52,10 @@ describe('saveProfile', () => {
       fieldErrors: {},
       values: typed,
     });
-    const [url, init] = fetch.mock.calls[1] ?? [];
-    expect(url?.href).toBe('http://127.0.0.1:3201/api/v1/me/profile');
-    expect(init?.method).toBe('PUT');
-    expect(init?.body).toBe(
+    const request = write(fetch);
+    expect(request.url).toBe('http://127.0.0.1:3201/api/v1/me/profile');
+    expect(request.method).toBe('PUT');
+    expect(request.body).toBe(
       '{"displayName":"Pia Lindqvist","headline":"Platform engineer","location":"Bergen","bioMd":"Runs **calm** on-call.","links":[{"label":"Code","url":"https://code.example.test/pia"},{"label":"","url":"mailto:pia@example.test"}],"updatedAt":"2026-10-13 10:00:00.123456+00"}',
     );
     expect(refresh).toHaveBeenCalledTimes(1);
@@ -110,7 +73,7 @@ describe('saveProfile', () => {
 
   it('marks the display name and the links on a 400', async () => {
     answer(400, { error: 'Bad request', requestId: 'r1' });
-    const refused = form([
+    const refused = form({}, [
       ['displayName', 'x'.repeat(81)],
       ['linkLabel', 'Site'],
       ['linkUrl', 'javascript:alert(1)'],

@@ -1,22 +1,12 @@
-import {
-  type Browser,
-  type BrowserContextOptions,
-  expect,
-  type Page,
-  test,
-} from '@playwright/test';
-import { signIn } from './sign-in.ts';
+import { type Browser, expect, type Page, test } from '@playwright/test';
+import { baseURL, noorSession } from './owner-page.ts';
 
-const noor = { email: 'qa-other@example.test', password: 'qa-other-password-not-secret' };
 const profilePage = 'http://localhost:3200/dashboard/profile';
 const publicHome = 'http://noor.localhost:3200/';
 const INVALID = 'Some values were refused. Check the marked fields.';
 
-const baseURL = 'http://localhost:3200';
-let session: BrowserContextOptions['storageState'];
-
 async function asNoor(browser: Browser) {
-  const context = await browser.newContext({ baseURL, storageState: session });
+  const context = await browser.newContext({ baseURL, storageState: noorSession });
   return context.newPage();
 }
 
@@ -37,15 +27,7 @@ test('a signed-out visit to the profile page signs in first', async ({ page }) =
   await page.waitForURL('http://localhost:3200/sign-in?next=%2Fdashboard%2Fprofile');
 });
 
-test.describe('signed in once as the seeded owner', () => {
-  test.beforeAll(async ({ browser }) => {
-    const page = await browser.newPage({ baseURL });
-    await signIn(page, noor.email, noor.password);
-    await page.waitForURL(`${baseURL}/dashboard`);
-    session = await page.context().storageState();
-    await page.context().close();
-  });
-
+test.describe('signed in as the seeded owner', () => {
   test('the owner reaches the profile from the nav and the public page follows the save', async ({
     browser,
   }) => {

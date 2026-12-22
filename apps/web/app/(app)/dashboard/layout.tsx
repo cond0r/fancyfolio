@@ -19,6 +19,9 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
           <Link href="/dashboard/experiences" className="text-sm hover:underline">
             Experience
           </Link>
+          <Link href="/dashboard/projects" className="text-sm hover:underline">
+            Projects
+          </Link>
           <SignOutButton />
         </nav>
       </header>

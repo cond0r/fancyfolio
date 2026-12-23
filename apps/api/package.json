@@ -10,7 +10,7 @@
     "typecheck": "tsc -p ."
   },
   "dependencies": {
-    "@better-auth/core": "1.7.7",
+    "@better-auth/core": "1.7.16",
     "@fancyfolio/contracts": "workspace:*",
     "@fancyfolio/db": "workspace:*",
     "@fancyfolio/editor": "workspace:*",

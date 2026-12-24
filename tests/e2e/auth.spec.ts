@@ -54,6 +54,32 @@ test('a wrong password and an unknown email show the same text', async ({ page }
   expect(new URL(page.url()).pathname).toBe('/sign-in');
 });
 
+test.describe('before the page script runs', () => {
+  test.use({ javaScriptEnabled: false });
+
+  for (const [path, button] of [
+    ['/sign-in', 'Sign in'],
+    ['/sign-up', 'Create account'],
+  ] as const) {
+    test(`${path} keeps the password out of the address`, async ({ page }) => {
+      await page.goto(path);
+      if (path === '/sign-up') await page.getByLabel('Name').fill('Ada Lovelace');
+      await page.getByLabel('Email').fill(owner.email);
+      await page.getByLabel('Password').fill(owner.password);
+      await page.getByLabel('Password').press('Enter');
+      await expect(page.getByRole('button', { name: button })).toBeDisabled();
+      expect(page.url()).toBe(`http://localhost:3200${path}`);
+
+      await page.getByRole('button', { name: button }).evaluate((element) => {
+        element.removeAttribute('disabled');
+      });
+      const sent = page.waitForRequest((request) => request.isNavigationRequest());
+      await page.getByLabel('Password').press('Enter');
+      expect((await sent).url()).toBe(`http://localhost:3200${path}`);
+    });
+  }
+});
+
 test('a refused or failed request shows the unavailable text', async ({ page }) => {
   await page.route('**/api/auth/sign-in/email', (route) => route.fulfill({ status: 503 }));
   await signIn(page, owner.email, owner.password);

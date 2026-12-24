@@ -32,8 +32,8 @@ test('a new user claims a subdomain that renders right after onboarding', async 
   const alert = page.getByRole('main').getByRole('alert');
   for (const [name, text] of [
     ['admin', INVALID],
-    ['-bad-', INVALID],
     ['noor', 'This subdomain is taken'],
+    ['-bad-', INVALID],
   ]) {
     await claim(page, name);
     await expect(alert).toHaveText(text);

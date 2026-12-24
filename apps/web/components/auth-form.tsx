@@ -1,6 +1,6 @@
 'use client';
 
-import { type FormEvent, useState } from 'react';
+import { type FormEvent, useState, useSyncExternalStore } from 'react';
 import { type AuthMode, authMessage, safeNext } from '@/lib/auth.ts';
 
 const field = 'rounded border border-neutral-300 px-3 py-2 text-base';
@@ -20,9 +20,18 @@ async function post(path: string, body: Record<string, string>): Promise<number>
   }
 }
 
+const unchanging = () => () => undefined;
+// Without autocomplete="off", Firefox restores the enabled button on reload, before the script runs.
+const notRestored = { autoComplete: 'off' };
+
 export function AuthForm({ mode }: { mode: AuthMode }) {
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const hydrated = useSyncExternalStore(
+    unchanging,
+    () => true,
+    () => false,
+  );
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -46,7 +55,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
   }
 
   return (
-    <form onSubmit={submit} className="flex w-full flex-col gap-4">
+    <form method="post" onSubmit={submit} className="flex w-full flex-col gap-4">
       {mode === 'sign-up' && (
         <label className={label}>
           Name
@@ -83,7 +92,8 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
       )}
       <button
         type="submit"
-        disabled={pending}
+        {...notRestored}
+        disabled={!hydrated || pending}
         className="rounded bg-neutral-900 px-4 py-2 text-white disabled:opacity-50"
       >
         {mode === 'sign-up' ? 'Create account' : 'Sign in'}
